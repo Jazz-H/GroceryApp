@@ -139,7 +139,7 @@ describe('voice add through the relay', () => {
     );
     const byName = Object.fromEntries(items.map((i) => [i.name, i]));
     expect(byName.Milk).toMatchObject({ createdBy: 'alex', via: 'voice', status: 'open', qty: 1 });
-    expect(byName.Avocados).toMatchObject({ qty: 2, list: 'grocery', stores: ['ht'] });
+    expect(byName.Avocados).toMatchObject({ qty: 2, list: 'grocery', stores: ['target'] });
 
     const log = (await getDocs(collection(sam, 'households', HID, 'activity'))).docs.map((d) =>
       d.data(),

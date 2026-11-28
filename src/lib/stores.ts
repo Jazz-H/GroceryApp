@@ -18,6 +18,9 @@ export const STORES: StoreDef[] = [
 
 export const STORE_IDS = STORES.map((s) => s.id);
 
+/** Where new items go when no store is picked (the "All" view, voice, imports, meals). */
+export const DEFAULT_STORE: StoreId = 'target';
+
 export function storeDef(id: StoreId): StoreDef {
   const def = STORES.find((s) => s.id === id);
   if (!def) throw new Error(`Unknown store: ${id}`);

@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { isCategoryId } from '../lib/categories';
 import { isCustomListId, MAX_LISTS } from '../lib/lists';
-import { isStoreId } from '../lib/stores';
+import { DEFAULT_STORE, isStoreId } from '../lib/stores';
 
 /** Firestore timestamps (including pending local ones) → epoch ms. */
 export function ms(value: unknown): number {
@@ -34,7 +34,7 @@ export function toItem(snap: DocumentSnapshot): Item {
     qty: typeof d.qty === 'number' ? d.qty : 1,
     unit: String(d.unit ?? ''),
     note: String(d.note ?? ''),
-    stores: stores.length ? stores : ['ht'],
+    stores: stores.length ? stores : [DEFAULT_STORE],
     storeInfo: d.storeInfo ?? {},
     status: d.status === 'checked' || d.status === 'ordered' ? d.status : 'open',
     ...(isCategoryId(d.category) ? { category: d.category } : {}),

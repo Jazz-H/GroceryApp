@@ -1,4 +1,5 @@
 import type { CatalogEntry, Item, StoreId } from '../types';
+import { DEFAULT_STORE } from './stores';
 import { normalizeName } from './text';
 import { catalogKey } from './usuals';
 
@@ -35,7 +36,7 @@ export function quickEntries(
     .filter((c) => store === 'all' || c.stores.includes(store))
     .filter((c) => !q || normalizeName(c.name).includes(q))
     .map((c) => {
-      const at: StoreId = store === 'all' ? (c.stores[0] ?? 'target') : store;
+      const at: StoreId = store === 'all' ? (c.stores[0] ?? DEFAULT_STORE) : store;
       return {
         key: c.key,
         name: c.name,

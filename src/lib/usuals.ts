@@ -1,4 +1,5 @@
 import type { ActivityEvent, CatalogEntry, Item, StoreId } from '../types';
+import { DEFAULT_STORE } from './stores';
 import { normalizeName } from './text';
 
 const DAY = 86_400_000;
@@ -52,7 +53,7 @@ function histories(catalog: CatalogEntry[], activity: ActivityEvent[]): History[
       name: c.name,
       count: c.count,
       addedAt: [...c.addedAt].sort((a, b) => a - b),
-      store: c.stores[0] ?? 'ht',
+      store: c.stores[0] ?? DEFAULT_STORE,
     });
   }
   const fromLog = new Map<string, History>();
@@ -61,7 +62,13 @@ function histories(catalog: CatalogEntry[], activity: ActivityEvent[]): History[
     e.itemNames.forEach((name) => {
       const key = catalogKey(name);
       if (!key || byKey.has(key)) return;
-      const h = fromLog.get(key) ?? { key, name, count: 0, addedAt: [], store: e.store ?? 'ht' };
+      const h = fromLog.get(key) ?? {
+        key,
+        name,
+        count: 0,
+        addedAt: [],
+        store: e.store ?? DEFAULT_STORE,
+      };
       h.count += 1;
       h.addedAt.push(e.at);
       fromLog.set(key, h);

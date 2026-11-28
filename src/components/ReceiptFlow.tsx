@@ -23,6 +23,7 @@ import { useReceipts } from '../data/hooks';
 import { notify } from '../push';
 import { CardSelect } from './CardSelect';
 import type { Household, Item, ReceiptLine, ReceiptStore } from '../types';
+import { DEFAULT_STORE } from '../lib/stores';
 import { Sheet } from './ui';
 
 // ---------- Photos with blacked-out boxes ----------
@@ -269,11 +270,11 @@ export function ReceiptFlow({
   }
 
   function byHand() {
-    // Start at Harris Teeter, your main store, rather than "Other store", where no prices are
+    // Start at your default store (Target), rather than "Other store", where no prices are
     // recorded.
     setStep({
       kind: 'review',
-      draft: fromModel({ store: initialStore ?? 'ht' }, uid),
+      draft: fromModel({ store: initialStore ?? DEFAULT_STORE }, uid),
       remembered: new Set(),
     });
   }

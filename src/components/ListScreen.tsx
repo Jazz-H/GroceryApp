@@ -21,7 +21,7 @@ import { startTrip } from '../data/trips';
 import { aisleLabel, buildBoard, itemsInView } from '../lib/aisles';
 import { cardLook, groupIntoCards, partnerAddsToday } from '../lib/cards';
 import { formatCents, lineCents } from '../lib/money';
-import { STORES, storeDef } from '../lib/stores';
+import { DEFAULT_STORE, STORES, storeDef } from '../lib/stores';
 import { parseQuickAdd, type QuickAdd } from '../lib/text';
 import { suggestUsuals, type Usual } from '../lib/usuals';
 import { BarcodeScanner } from './BarcodeScanner';
@@ -490,7 +490,9 @@ export function ListScreen({
                             household.id,
                             user.uid,
                             orderedInView,
-                            store === 'all' ? (orderedInView[0]?.stores[0] ?? 'target') : store,
+                            store === 'all'
+                              ? (orderedInView[0]?.stores[0] ?? DEFAULT_STORE)
+                              : store,
                           )
                         }
                       >
@@ -611,7 +613,7 @@ export function ListScreen({
 
       {adding && (
         <AddSheet
-          defaultStore={store === 'all' ? 'ht' : store}
+          defaultStore={store === 'all' ? DEFAULT_STORE : store}
           list={list}
           lists={household.lists}
           onAdd={onAdd}
@@ -634,14 +636,14 @@ export function ListScreen({
           onClose={() => setScanning(false)}
           onName={(name) => {
             setScanning(false);
-            void addEntries([{ name, qty: 1 }], store === 'all' ? 'ht' : store);
+            void addEntries([{ name, qty: 1 }], store === 'all' ? DEFAULT_STORE : store);
           }}
         />
       )}
       {recipeOpen && (
         <RecipeSheet
           items={visibleItems}
-          defaultStore={store === 'all' ? 'ht' : store}
+          defaultStore={store === 'all' ? DEFAULT_STORE : store}
           onAdd={addEntries}
           onSave={(r, source) =>
             saveRecipe(household.id, user.uid, {

@@ -3,7 +3,7 @@ import { addItems } from '../data/items';
 import { ClearImported } from './ClearImported';
 import { decodeImportHash, parseImport, MAX_IMPORT } from '../lib/importList';
 import { formatCents } from '../lib/money';
-import { STORES, storeDef } from '../lib/stores';
+import { DEFAULT_STORE, STORES, storeDef } from '../lib/stores';
 import { notify } from '../push';
 import type { Household, Item, ListId, StoreId } from '../types';
 
@@ -37,7 +37,7 @@ export function ImportItems({
     window.addEventListener('hashchange', apply);
     return () => window.removeEventListener('hashchange', apply);
   }, []);
-  const [store, setStore] = useState<StoreId>('target');
+  const [store, setStore] = useState<StoreId>(DEFAULT_STORE);
   const [list, setList] = useState<ListId>('grocery');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

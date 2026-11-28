@@ -10,7 +10,7 @@ import {
   type ShoppingLine,
 } from '../lib/meals';
 import { shiftWeek, weekStart } from '../lib/receipts';
-import { STORES } from '../lib/stores';
+import { DEFAULT_STORE, STORES } from '../lib/stores';
 import { normalizeName } from '../lib/text';
 import { notify } from '../push';
 import type { CatalogEntry, Household, Item, Meal, Recipe, StoreId } from '../types';
@@ -171,7 +171,7 @@ export function Meals({
       {newRecipe && (
         <RecipeSheet
           items={items}
-          defaultStore="ht"
+          defaultStore={DEFAULT_STORE}
           saveOnly
           onSave={async (r, source) => {
             await saveRecipe(household.id, uid, {
@@ -434,7 +434,7 @@ function ShopSheet({
   const [picked, setPicked] = useState<Set<number>>(
     () => new Set(lines.map((l, i) => (!l.staple && !l.already ? i : -1)).filter((i) => i >= 0)),
   );
-  const [store, setStore] = useState<StoreId>('ht');
+  const [store, setStore] = useState<StoreId>(DEFAULT_STORE);
   const [busy, setBusy] = useState(false);
   const toggle = (i: number) =>
     setPicked((s) => {
