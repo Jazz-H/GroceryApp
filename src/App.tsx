@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import type { User } from "firebase/auth";
-import { finishRedirectSignIn } from "./auth";
-import { isConfigured } from "./firebase";
-import { useAuthUser, useHousehold, useHouseholdId } from "./data/hooks";
-import { Onboarding } from "./components/Onboarding";
-import { SetupNeeded } from "./components/SetupNeeded";
-import { Shell } from "./components/Shell";
-import { SignIn } from "./components/SignIn";
+import { finishRedirectSignIn } from "./shared/services/auth";
+import { isConfigured } from "./shared/services/firebase";
+import {
+  useAuthUser,
+  useHousehold,
+  useHouseholdId,
+} from "./shared/hooks/hooks";
+import { Onboarding } from "./features/household/components/Onboarding";
+import { SetupNeeded } from "./SetupNeeded";
+import { Shell } from "./Shell";
+import { SignIn } from "./features/household/components/SignIn";
 
 export function App() {
   if (!isConfigured) return <SetupNeeded />;

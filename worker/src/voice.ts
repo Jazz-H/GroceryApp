@@ -9,8 +9,12 @@
  * Repeats are skipped: the app keeps voiceOpen/{sha256(key)} listing what's on the Grocery list,
  * the relay reads it first, and each voice add appends its name there in the same commit.
  */
-import { normalizeName } from "../../src/lib/text";
-import { parseSpoken, splitDuplicates, spokenReply } from "../../src/lib/voice";
+import { normalizeName } from "../../src/shared/models/text";
+import {
+  parseSpoken,
+  splitDuplicates,
+  spokenReply,
+} from "../../src/features/list/models/voice";
 
 export interface VoiceEnv {
   FIREBASE_PROJECT_ID: string;

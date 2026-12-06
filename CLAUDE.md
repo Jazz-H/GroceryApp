@@ -14,6 +14,14 @@ Gemini tier) and a Cloudflare Workers free-plan push relay (`worker/`); receipt 
 
 Layout: By-Feature
 
+- `src/features/<area>/{components,models,services}/` for the Areas in `GLOSSARY.md` (list, trips, spend, meals) and
+  the supporting features (household, activity, notifications).
+- `src/shared/{components,models,services,hooks,utils}/` for anything two or more features use (shadcn's `ui/` lives
+  in `shared/components/ui`, which `src/index.css` names in `@source`).
+- App entry and shell at `src/`: `main.tsx`, `App.tsx`, `Shell.tsx`, `AppChrome.tsx`, `SetupNeeded.tsx`, `pwa.ts`,
+  `usePullToRefresh.ts` and the stylesheets. `worker/` (push relay) and `tests/` (rule tests) stay where they are.
+- Tests sit next to their code (`thing.test.ts`).
+
 ## Agent skills
 
 ### Issue tracker

@@ -16,7 +16,7 @@ export const KINDS = [
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** The per-phone switch that controls each kind. Keep in sync with src/push.ts. */
+/** The per-phone switch that controls each kind. Keep in sync with src/features/notifications/services/push.ts. */
 export const PREF_FOR: Record<Exclude<Kind, "test">, Pref> = {
   adds: "adds",
   trip_start: "trip",

@@ -1,11 +1,11 @@
 /*
- * Entry stylesheet. Tailwind (for the shadcn/ui components in src/components/ui) sits on top
+ * Entry stylesheet. Tailwind (for the shadcn/ui components in src/shared/components/ui) sits on top
  * of Stocked's own styles:
  * - No Tailwind preflight: styles.css already resets the basics, and preflight would restyle
  *   every existing screen.
  * - styles.css goes in the `app` layer, below `utilities`, so its element rules (button,
  *   input…) never override a shadcn component's classes.
- * - Utilities are generated only from src/components/ui and files that opt in with
+ * - Utilities are generated only from src/shared/components/ui and files that opt in with
  *   @source, so Stocked's own class names (.card, .hidden…) never turn into utilities.
  */
 @layer theme, base, app, components, utilities;
@@ -15,7 +15,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
 
-@source './components/ui';
+@source './shared/components/ui';
 
 /* shadcn's color names, pointed at Stocked's palette so components keep the app's look. */
 @theme inline {

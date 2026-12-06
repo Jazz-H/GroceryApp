@@ -147,11 +147,19 @@ in `.prettierignore`). Line endings are LF on every OS (`.gitattributes`).
 
 ```
 src/
-  lib/          pure logic + tests: aisle sorting, totals, quick-add parsing, activity feed,
-                receipt checks, line matching, spending summaries
-  data/         Firestore reads/writes: household, items, trips, receipts, Gemini call, live hooks
-  components/   screens: sign-in, onboarding, Fridge Board, item sheet, receipts, spending,
-                feed, settings
+  App.tsx, Shell.tsx  app entry and shell (tabs, banners), with pwa.ts and the stylesheets
+  features/     one folder per Area, each with components/ (screens), models/ (pure logic +
+                tests) and services/ (Firestore reads/writes, Gemini calls):
+    list/       Fridge Board, items, item sheet, usuals, quick add, import, barcode, voice add
+    trips/      shopping together or solo
+    spend/      receipts, spending, budget, settle up, recaps
+    meals/      meal plan and recipe box
+    household/  sign-in, onboarding, settings
+    activity/   the activity feed
+    notifications/  push subscriptions and the notification settings
+  shared/       used by two or more features: components (shadcn ui, icons), models (types,
+                stores, money, text, categories, lists), services (Firebase, auth, converters),
+                hooks (live Firestore hooks), utils
 worker/         push relay (Cloudflare Worker): Web Push encryption + VAPID, no dependencies
 public/push-sw.js  shows and merges notifications on the phone
 tests/          security-rule and relay tests (run inside the Firestore emulator)
