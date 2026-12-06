@@ -26,7 +26,7 @@ Planning docs: [discovery plan](docs/discovery-plan.md) · [design concepts](doc
 Needs Node 20+ and Java 11+ (for the Firebase emulators).
 
 ```bash
-npm install
+npm ci                 # once per clone; also turns on the pre-commit hook
 npm run emulators      # terminal 1: local Auth + Firestore
 npm run dev:local      # terminal 2: app at http://localhost:5173
 ```
@@ -109,17 +109,31 @@ Pushes to `main` are tested and deployed automatically by GitHub Actions. Pull r
 
 ## Scripts
 
-| Command              | What it does                                               |
-| -------------------- | ---------------------------------------------------------- |
-| `npm run dev:local`  | App against local emulators                                |
-| `npm run dev`        | App against your real Firebase project (uses `.env.local`) |
-| `npm run emulators`  | Start local Auth + Firestore emulators                     |
-| `npm test`           | Unit tests (sorting, totals, parsing, activity, receipts)  |
-| `npm run test:rules` | Security-rule tests against the Firestore emulator         |
-| `npm run typecheck`  | TypeScript check                                           |
-| `npm run build`      | Production build into `dist/`                              |
-| `npm run deploy`     | Build + deploy hosting and Firestore rules                 |
-| `npm run format`     | Prettier                                                   |
+| Command                | What it does                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| `npm run dev:local`    | App against local emulators                                |
+| `npm run dev`          | App against your real Firebase project (uses `.env.local`) |
+| `npm run emulators`    | Start local Auth + Firestore emulators                     |
+| `npm test`             | Unit tests (sorting, totals, parsing, activity, receipts)  |
+| `npm run test:rules`   | Security-rule tests against the Firestore emulator         |
+| `npm run typecheck`    | TypeScript check                                           |
+| `npm run build`        | Production build into `dist/`                              |
+| `npm run deploy`       | Build + deploy hosting and Firestore rules                 |
+| `npm run format`       | Prettier over the whole repo                               |
+| `npm run format:check` | Fails on any file Prettier would change (CI runs it)       |
+
+## Formatting and the pre-commit hook
+
+Every file is formatted with [Prettier](https://prettier.io)'s defaults (`.prettierrc.json` is `{}`; ignored files are
+in `.prettierignore`). Line endings are LF on every OS (`.gitattributes`).
+
+- `npm ci` once per clone installs the pinned tools (Prettier 3.9.10, Husky 9.1.7, lint-staged 17.7.0) and turns on
+  Husky's pre-commit hook. Use `npm ci`, not `npm install`, which can rewrite `package-lock.json`.
+- The hook (`.husky/pre-commit`) formats the staged files (lint-staged, `.lintstagedrc.json`), then runs
+  `npm run typecheck` and `npm test`. Never skip it with `--no-verify`.
+- CI runs `npm run format:check`, which fails on anything left unformatted.
+- The one-time formatting commit is listed in `.git-blame-ignore-revs`; run
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` once so `git blame` skips it.
 
 ## How it's built
 

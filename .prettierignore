@@ -1,5 +1,7 @@
 dist
 dev-dist
+coverage
 node_modules
 package-lock.json
+.firebase
 docs/design-concepts.html
