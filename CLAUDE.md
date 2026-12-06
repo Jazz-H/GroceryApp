@@ -1,0 +1,31 @@
+## Purpose & direction
+
+> DRAFT: confirm
+
+**For:** Jazz and her partner, one household on two phones (Android and iPhone), at home and in the store.
+**Job:** a shared grocery list that replaces the fridge whiteboard: add things in seconds, see the right list for
+each store and check it off live together or solo, then snap the receipt and know what was spent.
+**Direction:** "Store smarts" from `docs/discovery-plan.md`: live Harris Teeter prices and aisles from the Kroger API
+(after the location spike), then more of the "Delight" ideas (suggestions, faster adds). Status: the plan's §13.
+**Never:** payments or checkout inside the app, coupon clipping, watch apps or home-screen widgets (the plan's §3.4);
+an app for anyone outside the household (unknown whether that's a firm rule).
+**Constraints:** a PWA on free plans only, no credit card: Firebase Spark (Hosting, Auth, Firestore, AI Logic's free
+Gemini tier) and a Cloudflare Workers free-plan push relay (`worker/`); receipt photos are never stored.
+
+Layout: By-Feature
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in this repo's GitHub Issues (gh CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix). See
+`docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created only when a term or decision gets settled. See
+`docs/agents/domain.md`.
