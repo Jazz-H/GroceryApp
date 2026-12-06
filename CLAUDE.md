@@ -14,6 +14,10 @@ Gemini tier) and a Cloudflare Workers free-plan push relay (`worker/`); receipt 
 
 Layout: By-Feature
 
+## Layout
+
+By-Feature (the app has more than three Areas):
+
 - `src/features/<area>/{components,models,services}/` for the Areas in `GLOSSARY.md` (list, trips, spend, meals) and
   the supporting features (household, activity, notifications).
 - `src/shared/{components,models,services,hooks,utils}/` for anything two or more features use (shadcn's `ui/` lives
