@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type NEW KEYS to make new keys. Phones that already have notifications on will need to turn them on again.'
+        description: "Type NEW KEYS to make new keys. Phones that already have notifications on will need to turn them on again."
         required: true
 
 permissions:

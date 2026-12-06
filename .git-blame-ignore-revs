@@ -1,0 +1,4 @@
+# The one-time formatting pass (Dec 6): git blame skips it.
+f36e0e2b0887dff4a9d046d20b5fc475c23ce9df
+# The tooling commit, whose hook also reformatted README.md (Dec 6).
+05f6a0dc4aa1df3bd61bd1702fb5e77882db1bf6

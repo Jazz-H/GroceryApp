@@ -40,7 +40,7 @@ Open the terminal in VS Code (**Ctrl+`**, or **Cmd+`** on Mac) and run:
 ```bash
 git checkout ccr-a2983a19-k60rnw
 git pull
-npm install
+npm ci
 cp .env.example .env.local
 ```
 
