@@ -22,12 +22,20 @@ interface OffProduct {
 /** A short list-friendly name from an Open Food Facts product: "Chobani Strawberry Yogurt 32 oz". */
 export function nameFromOff(p: OffProduct | null | undefined): string | null {
   if (!p) return null;
-  const product = (p.product_name_en || p.product_name || p.generic_name || '').trim();
+  const product = (
+    p.product_name_en ||
+    p.product_name ||
+    p.generic_name ||
+    ""
+  ).trim();
   if (!product) return null;
-  const brand = (p.brands ?? '').split(',')[0].trim();
+  const brand = (p.brands ?? "").split(",")[0].trim();
   const withBrand =
-    brand && !product.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${product}` : product;
-  const qty = (p.quantity ?? '').trim();
-  const full = qty && !withBrand.includes(qty) ? `${withBrand} ${qty}` : withBrand;
-  return full.replace(/\s+/g, ' ').slice(0, 80);
+    brand && !product.toLowerCase().includes(brand.toLowerCase())
+      ? `${brand} ${product}`
+      : product;
+  const qty = (p.quantity ?? "").trim();
+  const full =
+    qty && !withBrand.includes(qty) ? `${withBrand} ${qty}` : withBrand;
+  return full.replace(/\s+/g, " ").slice(0, 80);
 }

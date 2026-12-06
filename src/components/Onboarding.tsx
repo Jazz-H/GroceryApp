@@ -1,13 +1,13 @@
-import { useState, type FormEvent } from 'react';
-import type { User } from 'firebase/auth';
-import { signOut } from '../auth';
-import { createHousehold, InviteError, joinHousehold } from '../data/household';
+import { useState, type FormEvent } from "react";
+import type { User } from "firebase/auth";
+import { signOut } from "../auth";
+import { createHousehold, InviteError, joinHousehold } from "../data/household";
 
 export function Onboarding({ user, notice }: { user: User; notice?: string }) {
-  const [mode, setMode] = useState<'join' | 'create'>('create');
-  const [name, setName] = useState('Our place');
-  const [zip, setZip] = useState('28262');
-  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<"join" | "create">("create");
+  const [name, setName] = useState("Our place");
+  const [zip, setZip] = useState("28262");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +16,7 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === 'create') await createHousehold(user, name, zip);
+      if (mode === "create") await createHousehold(user, name, zip);
       else await joinHousehold(user, code);
     } catch (err) {
       setError(
@@ -28,7 +28,7 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
     }
   }
 
-  const first = (user.displayName ?? '').split(' ')[0] || 'there';
+  const first = (user.displayName ?? "").split(" ")[0] || "there";
   return (
     <main className="center-page">
       <h1 className="wordmark">Hi {first}</h1>
@@ -37,15 +37,23 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
         One of you creates the household. The other joins with its invite code.
       </p>
       <div className="segmented" role="tablist">
-        <button role="tab" aria-selected={mode === 'create'} onClick={() => setMode('create')}>
+        <button
+          role="tab"
+          aria-selected={mode === "create"}
+          onClick={() => setMode("create")}
+        >
           Create household
         </button>
-        <button role="tab" aria-selected={mode === 'join'} onClick={() => setMode('join')}>
+        <button
+          role="tab"
+          aria-selected={mode === "join"}
+          onClick={() => setMode("join")}
+        >
           Join with a code
         </button>
       </div>
       <form className="card form" onSubmit={submit}>
-        {mode === 'create' ? (
+        {mode === "create" ? (
           <>
             <label htmlFor="hh-name">
               Household name
@@ -68,7 +76,7 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
               />
             </label>
             <button className="btn primary" disabled={busy}>
-              {busy ? 'Creating…' : 'Create household'}
+              {busy ? "Creating…" : "Create household"}
             </button>
           </>
         ) : (
@@ -87,9 +95,11 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
                 required
               />
             </label>
-            <p className="hint">Find it in the other person’s app under Settings → Invite.</p>
+            <p className="hint">
+              Find it in the other person’s app under Settings → Invite.
+            </p>
             <button className="btn primary" disabled={busy}>
-              {busy ? 'Joining…' : 'Join household'}
+              {busy ? "Joining…" : "Join household"}
             </button>
           </>
         )}

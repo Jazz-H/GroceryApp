@@ -1,8 +1,14 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { useEffect, useRef, useState } from 'react';
-import { db } from '../firebase';
-import { openGroceryNames } from '../lib/voice';
-import type { Item } from '../types';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  setDoc,
+} from "firebase/firestore";
+import { useEffect, useRef, useState } from "react";
+import { db } from "../firebase";
+import { openGroceryNames } from "../lib/voice";
+import type { Item } from "../types";
 
 /** A saved voice key. Only its hash is stored; the key itself is shown once, when it's made. */
 export interface VoiceKey {
@@ -12,34 +18,43 @@ export interface VoiceKey {
   createdAt: number;
 }
 
-const keys = (hid: string) => collection(db, 'households', hid, 'voiceKeys');
+const keys = (hid: string) => collection(db, "households", hid, "voiceKeys");
 
 async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function secret(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(30));
   return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 /** "iPhone", "Android phone" or "Phone", for naming a key after the device that made it. */
 export function deviceLabel(ua = navigator.userAgent): string {
-  if (/iPhone/i.test(ua)) return 'iPhone';
-  if (/iPad/i.test(ua)) return 'iPad';
-  if (/Android/i.test(ua)) return 'Android phone';
-  return 'Phone';
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Android/i.test(ua)) return "Android phone";
+  return "Phone";
 }
 
 /**
  * Makes a voice key "<householdId>.<uid>.<secret>" and saves its SHA-256, so the relay can add
  * items for this member while signed out. Returns the key to paste into a Shortcut.
  */
-export async function createVoiceKey(hid: string, uid: string, label: string): Promise<string> {
+export async function createVoiceKey(
+  hid: string,
+  uid: string,
+  label: string,
+): Promise<string> {
   const key = `${hid}.${uid}.${secret()}`;
   await setDoc(doc(keys(hid), await sha256Hex(key)), {
     uid,
@@ -51,7 +66,9 @@ export async function createVoiceKey(hid: string, uid: string, label: string): P
 
 export async function removeVoiceKey(hid: string, hash: string) {
   await deleteDoc(doc(keys(hid), hash));
-  await deleteDoc(doc(db, 'households', hid, 'voiceOpen', hash)).catch(() => {});
+  await deleteDoc(doc(db, "households", hid, "voiceOpen", hash)).catch(
+    () => {},
+  );
 }
 
 export function useVoiceKeys(hid: string): VoiceKey[] {
@@ -67,9 +84,9 @@ export function useVoiceKeys(hid: string): VoiceKey[] {
                 const v = d.data();
                 return {
                   hash: d.id,
-                  uid: String(v.uid ?? ''),
-                  label: String(v.label ?? 'Phone'),
-                  createdAt: typeof v.createdAt === 'number' ? v.createdAt : 0,
+                  uid: String(v.uid ?? ""),
+                  label: String(v.label ?? "Phone"),
+                  createdAt: typeof v.createdAt === "number" ? v.createdAt : 0,
                 };
               })
               .sort((a, b) => b.createdAt - a.createdAt),
@@ -90,14 +107,14 @@ export function useVoiceOpenSync(hid: string, items: Item[] | null) {
   const written = useRef(new Map<string, string>());
   const names = items ? openGroceryNames(items) : null;
   const joined = names ? JSON.stringify(names) : null;
-  const hashes = keyList.map((k) => k.hash).join(',');
+  const hashes = keyList.map((k) => k.hash).join(",");
   useEffect(() => {
     if (joined === null || !hashes) return;
     const timer = window.setTimeout(() => {
-      for (const hash of hashes.split(',')) {
+      for (const hash of hashes.split(",")) {
         if (written.current.get(hash) === joined) continue;
         written.current.set(hash, joined);
-        setDoc(doc(db, 'households', hid, 'voiceOpen', hash), {
+        setDoc(doc(db, "households", hid, "voiceOpen", hash), {
           names: (JSON.parse(joined) as string[]).slice(0, 500),
           at: Date.now(),
         }).catch(() => written.current.delete(hash));

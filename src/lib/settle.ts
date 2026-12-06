@@ -1,4 +1,4 @@
-import type { Receipt, Settlement } from '../types';
+import type { Receipt, Settlement } from "../types";
 
 export interface Balance {
   /** Per member: what they paid minus their equal share, after settlements. Sums to ~0. */
@@ -19,7 +19,9 @@ export function balances(
   settlements: Settlement[],
   memberIds: string[],
 ): Balance {
-  const net: Record<string, number> = Object.fromEntries(memberIds.map((id) => [id, 0]));
+  const net: Record<string, number> = Object.fromEntries(
+    memberIds.map((id) => [id, 0]),
+  );
   if (memberIds.length < 2) return { net, transfers: [], totalCents: 0 };
   let total = 0;
   for (const r of receipts) {
@@ -43,7 +45,7 @@ export function balances(
     .filter((id) => net[id] > 1)
     .map((id) => ({ id, c: net[id] }))
     .sort((a, b) => b.c - a.c);
-  const transfers: Balance['transfers'] = [];
+  const transfers: Balance["transfers"] = [];
   while (owe.length && get.length) {
     const c = Math.min(owe[0].c, get[0].c);
     transfers.push({ from: owe[0].id, to: get[0].id, cents: c });

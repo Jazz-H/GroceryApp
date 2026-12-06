@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { isStandalone, signInAsTestUser, signInWithGoogle } from '../auth';
-import { usingEmulators } from '../firebase';
+import { useState } from "react";
+import { isStandalone, signInAsTestUser, signInWithGoogle } from "../auth";
+import { usingEmulators } from "../firebase";
 
 export function SignIn({ error }: { error?: string | null }) {
   const [busy, setBusy] = useState(false);
@@ -20,11 +20,17 @@ export function SignIn({ error }: { error?: string | null }) {
 
   return (
     <main className="center-page signin">
-      <img className="app-icon" src="/icon-192.png" width="112" height="112" alt="" />
+      <img
+        className="app-icon"
+        src="/icon-192.png"
+        width="112"
+        height="112"
+        alt=""
+      />
       <h1 className="wordmark">Stocked</h1>
       <p className="muted">Keep the kitchen stocked, together.</p>
       <button className="btn primary big" onClick={go} disabled={busy}>
-        <GoogleMark /> {busy ? 'Opening Google…' : 'Sign in with Google'}
+        <GoogleMark /> {busy ? "Opening Google…" : "Sign in with Google"}
       </button>
       {message && (
         <p className="error" role="alert">
@@ -38,8 +44,8 @@ export function SignIn({ error }: { error?: string | null }) {
 }
 
 function TestSignIn() {
-  const [email, setEmail] = useState('alex@example.com');
-  const [name, setName] = useState('Alex');
+  const [email, setEmail] = useState("alex@example.com");
+  const [name, setName] = useState("Alex");
   return (
     <form
       className="card form"
@@ -51,11 +57,19 @@ function TestSignIn() {
       <p className="label">Local test account (emulators only)</p>
       <label htmlFor="test-email">
         Email
-        <input id="test-email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input
+          id="test-email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </label>
       <label htmlFor="test-name">
         Name
-        <input id="test-name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          id="test-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </label>
       <button className="btn ghost">Sign in as test user</button>
     </form>
@@ -67,8 +81,8 @@ function InstallHint() {
   return (
     <p className="hint">
       {ios
-        ? 'Tip: install it first. Tap Share, then “Add to Home Screen”, then sign in from the new icon.'
-        : 'Tip: install it from Chrome’s menu (⋮ → Install app) so it opens like a regular app.'}
+        ? "Tip: install it first. Tap Share, then “Add to Home Screen”, then sign in from the new icon."
+        : "Tip: install it from Chrome’s menu (⋮ → Install app) so it opens like a regular app."}
     </p>
   );
 }

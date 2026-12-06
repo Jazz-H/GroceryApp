@@ -1,10 +1,21 @@
-import { useState } from 'react';
-import { createVoiceKey, deviceLabel, removeVoiceKey, useVoiceKeys } from '../data/voice';
-import { relayUrl } from '../push';
-import type { Household } from '../types';
+import { useState } from "react";
+import {
+  createVoiceKey,
+  deviceLabel,
+  removeVoiceKey,
+  useVoiceKeys,
+} from "../data/voice";
+import { relayUrl } from "../push";
+import type { Household } from "../types";
 
 /** Settings card: voice keys for "Hey Siri, Stocked", with step-by-step Shortcut setup. */
-export function VoiceAdd({ household, uid }: { household: Household; uid: string }) {
+export function VoiceAdd({
+  household,
+  uid,
+}: {
+  household: Household;
+  uid: string;
+}) {
   const relay = relayUrl();
   const keys = useVoiceKeys(household.id);
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -20,7 +31,7 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
     try {
       setNewKey(await createVoiceKey(household.id, uid, deviceLabel()));
     } catch {
-      setError('Couldn’t make a key. Check your connection and try again.');
+      setError("Couldn’t make a key. Check your connection and try again.");
     }
     setBusy(false);
   }
@@ -31,7 +42,7 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
       setCopied(what);
       window.setTimeout(() => setCopied(null), 2500);
     } catch {
-      setError('Couldn’t copy. Press and hold the text to copy it instead.');
+      setError("Couldn’t copy. Press and hold the text to copy it instead.");
     }
   }
 
@@ -39,9 +50,9 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
     <div className="card voice-add">
       <h2>Add by voice</h2>
       <p className="muted">
-        Say “Hey Siri, Stocked”, then what you need: “milk, eggs and two avocados”. The items go on
-        the Grocery list as added by you. Anything already on the list is skipped, and Siri tells
-        you which.
+        Say “Hey Siri, Stocked”, then what you need: “milk, eggs and two
+        avocados”. The items go on the Grocery list as added by you. Anything
+        already on the list is skipped, and Siri tells you which.
       </p>
 
       {!relay ? (
@@ -51,8 +62,8 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
       ) : newKey ? (
         <div className="voice-setup">
           <p>
-            <b>Your voice key.</b> It’s shown only now. Keep it in your Shortcut and nowhere else:
-            anyone with it can add to your list.
+            <b>Your voice key.</b> It’s shown only now. Keep it in your Shortcut
+            and nowhere else: anyone with it can add to your list.
           </p>
           <div className="copy-row">
             <input
@@ -61,8 +72,11 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
               aria-label="Voice key"
               onFocus={(e) => e.target.select()}
             />
-            <button className="btn ghost small" onClick={() => copy('key', newKey)}>
-              {copied === 'key' ? 'Copied' : 'Copy'}
+            <button
+              className="btn ghost small"
+              onClick={() => copy("key", newKey)}
+            >
+              {copied === "key" ? "Copied" : "Copy"}
             </button>
           </div>
           <div className="copy-row">
@@ -72,40 +86,45 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
               aria-label="Address for the Shortcut"
               onFocus={(e) => e.target.select()}
             />
-            <button className="btn ghost small" onClick={() => copy('url', endpoint)}>
-              {copied === 'url' ? 'Copied' : 'Copy'}
+            <button
+              className="btn ghost small"
+              onClick={() => copy("url", endpoint)}
+            >
+              {copied === "url" ? "Copied" : "Copy"}
             </button>
           </div>
 
           <h3 className="label">iPhone: make the Shortcut</h3>
           <ol className="steps">
             <li>
-              Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Stocked</b>.
-              That name is what you say to Siri.
+              Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut{" "}
+              <b>Stocked</b>. That name is what you say to Siri.
             </li>
             <li>
               Add the action <b>Dictate Text</b>.
             </li>
             <li>
-              Add <b>Get Contents of URL</b> and paste the address above. Tap the arrow to show
-              more: set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>.
+              Add <b>Get Contents of URL</b> and paste the address above. Tap
+              the arrow to show more: set <b>Method</b> to <b>POST</b> and{" "}
+              <b>Request Body</b> to <b>JSON</b>.
             </li>
             <li>
-              Add two <b>Text</b> fields: <code>key</code> with your voice key pasted in, and{' '}
-              <code>text</code> set to <b>Dictated Text</b>.
+              Add two <b>Text</b> fields: <code>key</code> with your voice key
+              pasted in, and <code>text</code> set to <b>Dictated Text</b>.
             </li>
             <li>
-              Add <b>Speak Text</b> (it speaks the <b>Contents of URL</b>), so Siri tells you what
-              was added.
+              Add <b>Speak Text</b> (it speaks the <b>Contents of URL</b>), so
+              Siri tells you what was added.
             </li>
             <li>Try it: “Hey Siri, Stocked” … “bananas and coffee”.</li>
           </ol>
 
           <h3 className="label">Android</h3>
           <p className="hint">
-            Google Assistant can’t send to an address on its own. The free <b>HTTP Shortcuts</b> app
-            can: make a shortcut that asks for text, sends a POST with the same JSON (
-            <code>key</code> and <code>text</code>) to the address above, and shows the response.
+            Google Assistant can’t send to an address on its own. The free{" "}
+            <b>HTTP Shortcuts</b> app can: make a shortcut that asks for text,
+            sends a POST with the same JSON (<code>key</code> and{" "}
+            <code>text</code>) to the address above, and shows the response.
             Then say “Hey Google, open Stocked add” (or whatever you name it).
           </p>
 
@@ -118,7 +137,7 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
       ) : (
         <div className="row-actions">
           <button className="btn primary" onClick={make} disabled={busy}>
-            {busy ? 'Making a key…' : 'Set up on this phone'}
+            {busy ? "Making a key…" : "Set up on this phone"}
           </button>
         </div>
       )}
@@ -132,21 +151,25 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
                 <span>
                   {k.label}
                   <span className="hint">
-                    {' '}
-                    ·{' '}
+                    {" "}
+                    ·{" "}
                     {k.uid === uid
-                      ? 'yours'
-                      : (household.members[k.uid]?.name ?? 'former member')}{' '}
-                    · made{' '}
+                      ? "yours"
+                      : (household.members[k.uid]?.name ??
+                        "former member")}{" "}
+                    · made{" "}
                     {new Date(k.createdAt).toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
+                      month: "short",
+                      day: "numeric",
                     })}
                   </span>
                 </span>
                 {confirm === k.hash ? (
                   <span className="row-actions">
-                    <button className="btn ghost small" onClick={() => setConfirm(null)}>
+                    <button
+                      className="btn ghost small"
+                      onClick={() => setConfirm(null)}
+                    >
                       Keep
                     </button>
                     <button
@@ -156,7 +179,9 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
                         try {
                           await removeVoiceKey(household.id, k.hash);
                         } catch {
-                          setError('Couldn’t remove it. Check your connection and try again.');
+                          setError(
+                            "Couldn’t remove it. Check your connection and try again.",
+                          );
                         }
                       }}
                     >
@@ -164,7 +189,10 @@ export function VoiceAdd({ household, uid }: { household: Household; uid: string
                     </button>
                   </span>
                 ) : (
-                  <button className="btn link danger-text" onClick={() => setConfirm(k.hash)}>
+                  <button
+                    className="btn link danger-text"
+                    onClick={() => setConfirm(k.hash)}
+                  >
                     Remove…
                   </button>
                 )}

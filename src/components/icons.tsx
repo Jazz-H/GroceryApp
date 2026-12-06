@@ -7,13 +7,13 @@ type P = { size?: number };
 const base = (size: number) => ({
   width: size,
   height: size,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
   strokeWidth: 2,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-  'aria-hidden': true,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
 });
 
 export const CloseIcon = ({ size = 18 }: P) => (
@@ -43,6 +43,8 @@ export const RecipeIcon = ({ size = 18 }: P) => (
 
 export const TrendIcon = ({ up, size = 14 }: P & { up: boolean }) => (
   <svg {...base(size)}>
-    <path d={up ? 'M4 16l6-6 4 4 6-7M14 7h6v6' : 'M4 8l6 6 4-4 6 7M14 17h6v-6'} />
+    <path
+      d={up ? "M4 16l6-6 4 4 6-7M14 7h6v6" : "M4 8l6 6 4-4 6 7M14 17h6v-6"}
+    />
   </svg>
 );

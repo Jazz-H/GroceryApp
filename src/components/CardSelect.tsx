@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { KnownCard } from '../lib/receipts';
+import { useState } from "react";
+import type { KnownCard } from "../lib/receipts";
 
 /**
  * Picks the card that paid: one seen on earlier receipts, "Unknown", or a new one typed in
@@ -18,16 +18,19 @@ export function CardSelect({
   value: string;
   /** Name of the chosen card, when it may not be in `cards` yet. */
   valueName?: string;
-  onChange: (card: Pick<KnownCard, 'card' | 'last4'> | null) => void;
+  onChange: (card: Pick<KnownCard, "card" | "last4"> | null) => void;
 }) {
   const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [last4, setLast4] = useState('');
+  const [name, setName] = useState("");
+  const [last4, setLast4] = useState("");
   const known = cards.some((c) => c.last4 === value);
   // A card on this receipt that isn't in the list yet (e.g. just read from a photo).
   const options =
     value && !known
-      ? [{ last4: value, card: valueName || 'Card', owner: null, count: 0 }, ...cards]
+      ? [
+          { last4: value, card: valueName || "Card", owner: null, count: 0 },
+          ...cards,
+        ]
       : cards;
 
   if (adding)
@@ -46,20 +49,26 @@ export function CardSelect({
           placeholder="Last 4"
           maxLength={4}
           value={last4}
-          onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          onChange={(e) =>
+            setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))
+          }
         />
         <button
           type="button"
           className="btn small primary"
           disabled={last4.length !== 4}
           onClick={() => {
-            onChange({ card: name.trim() || 'Card', last4 });
+            onChange({ card: name.trim() || "Card", last4 });
             setAdding(false);
           }}
         >
           Use
         </button>
-        <button type="button" className="btn small ghost" onClick={() => setAdding(false)}>
+        <button
+          type="button"
+          className="btn small ghost"
+          onClick={() => setAdding(false)}
+        >
           Cancel
         </button>
       </span>
@@ -70,7 +79,7 @@ export function CardSelect({
       id={id}
       value={value}
       onChange={(e) => {
-        if (e.target.value === '+') return setAdding(true);
+        if (e.target.value === "+") return setAdding(true);
         const c = options.find((o) => o.last4 === e.target.value);
         onChange(c ? { card: c.card, last4: c.last4 } : null);
       }}

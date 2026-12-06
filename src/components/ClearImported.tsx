@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { listName } from '../lib/lists';
-import { bulkAddedIds, deleteItems } from '../data/items';
-import { storeDef } from '../lib/stores';
-import type { Household, Item } from '../types';
-import { Sheet } from './ui';
-import { Checkbox } from './ui/checkbox';
+import { useState } from "react";
+import { listName } from "../lib/lists";
+import { bulkAddedIds, deleteItems } from "../data/items";
+import { storeDef } from "../lib/stores";
+import type { Household, Item } from "../types";
+import { Sheet } from "./ui";
+import { Checkbox } from "./ui/checkbox";
 
 /**
  * Removes items that came in through an import from the lists. They stay in the catalog, so
@@ -31,14 +31,19 @@ export function ClearImported({
       const ids = await bulkAddedIds(household.id);
       const list = items
         .filter((i) => ids.has(i.id))
-        .sort((a, b) => a.list.localeCompare(b.list) || a.name.localeCompare(b.name));
-      if (!list.length) setMessage('No imported items are on your lists.');
+        .sort(
+          (a, b) =>
+            a.list.localeCompare(b.list) || a.name.localeCompare(b.name),
+        );
+      if (!list.length) setMessage("No imported items are on your lists.");
       else {
         setFound(list);
         setPicked(new Set(list.map((i) => i.id)));
       }
     } catch {
-      setMessage('Couldn’t look up imported items. Check your connection and try again.');
+      setMessage(
+        "Couldn’t look up imported items. Check your connection and try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -54,10 +59,10 @@ export function ClearImported({
         await deleteItems(household.id, uid, chosen.slice(i, i + 150));
       setFound(null);
       setMessage(
-        `Removed ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'}. They're still in Quick add.`,
+        `Removed ${chosen.length} ${chosen.length === 1 ? "item" : "items"}. They're still in Quick add.`,
       );
     } catch {
-      setMessage('Couldn’t remove them. Check your connection and try again.');
+      setMessage("Couldn’t remove them. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -75,7 +80,7 @@ export function ClearImported({
     <>
       <div className="row-actions">
         <button className="btn ghost" onClick={look} disabled={busy}>
-          {busy && !found ? 'Looking…' : 'Remove imported items from the list…'}
+          {busy && !found ? "Looking…" : "Remove imported items from the list…"}
         </button>
       </div>
       {message && (
@@ -94,11 +99,15 @@ export function ClearImported({
           }
         >
           <p className="muted">
-            {found.length} {found.length === 1 ? 'item' : 'items'} came in from an import. Untick
-            any you want to keep. Removed items stay in Quick add.
+            {found.length} {found.length === 1 ? "item" : "items"} came in from
+            an import. Untick any you want to keep. Removed items stay in Quick
+            add.
           </p>
           <div className="row-actions">
-            <button className="btn link" onClick={() => setPicked(new Set(found.map((i) => i.id)))}>
+            <button
+              className="btn link"
+              onClick={() => setPicked(new Set(found.map((i) => i.id)))}
+            >
               Select all
             </button>
             <button className="btn link" onClick={() => setPicked(new Set())}>
@@ -109,14 +118,17 @@ export function ClearImported({
             {found.map((i) => (
               <li key={i.id}>
                 <label className="check-label">
-                  <Checkbox checked={picked.has(i.id)} onCheckedChange={() => toggle(i.id)} />
+                  <Checkbox
+                    checked={picked.has(i.id)}
+                    onCheckedChange={() => toggle(i.id)}
+                  />
                   <span>
                     {i.name}
                     <span className="muted">
-                      {' '}
+                      {" "}
                       · {listName(i.list, household)}
-                      {i.stores[0] ? ` · ${storeDef(i.stores[0]).name}` : ''}
-                      {i.status === 'checked' ? ' · checked' : ''}
+                      {i.stores[0] ? ` · ${storeDef(i.stores[0]).name}` : ""}
+                      {i.status === "checked" ? " · checked" : ""}
                     </span>
                   </span>
                 </label>
@@ -124,10 +136,18 @@ export function ClearImported({
             ))}
           </ul>
           <div className="row-actions">
-            <button className="btn danger" onClick={remove} disabled={busy || picked.size === 0}>
-              {busy ? 'Removing…' : `Remove ${picked.size}`}
+            <button
+              className="btn danger"
+              onClick={remove}
+              disabled={busy || picked.size === 0}
+            >
+              {busy ? "Removing…" : `Remove ${picked.size}`}
             </button>
-            <button className="btn ghost" onClick={() => setFound(null)} disabled={busy}>
+            <button
+              className="btn ghost"
+              onClick={() => setFound(null)}
+              disabled={busy}
+            >
               Cancel
             </button>
           </div>

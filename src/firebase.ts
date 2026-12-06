@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp } from "firebase/app";
 import {
   browserLocalPersistence,
   connectAuthEmulator,
@@ -6,19 +6,24 @@ import {
   indexedDBLocalPersistence,
   initializeAuth,
   browserPopupRedirectResolver,
-} from 'firebase/auth';
+} from "firebase/auth";
 import {
   connectFirestoreEmulator,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
-} from 'firebase/firestore';
+} from "firebase/firestore";
 
 const env = import.meta.env;
-export const usingEmulators = env.VITE_USE_EMULATORS === 'true';
+export const usingEmulators = env.VITE_USE_EMULATORS === "true";
 
 const config = usingEmulators
-  ? { apiKey: 'demo-key', authDomain: 'localhost', projectId: 'demo-fridgeboard', appId: 'demo' }
+  ? {
+      apiKey: "demo-key",
+      authDomain: "localhost",
+      projectId: "demo-fridgeboard",
+      appId: "demo",
+    }
   : {
       apiKey: env.VITE_FIREBASE_API_KEY,
       authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -31,7 +36,7 @@ const config = usingEmulators
 export const isConfigured = Boolean(config.apiKey && config.projectId);
 
 export const app = initializeApp(
-  isConfigured ? config : { apiKey: 'missing', projectId: 'missing' },
+  isConfigured ? config : { apiKey: "missing", projectId: "missing" },
 );
 
 export const auth = initializeAuth(app, {
@@ -41,7 +46,9 @@ export const auth = initializeAuth(app, {
 
 // Offline-first: reads come from the local cache instantly and writes queue while offline.
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager(),
+  }),
 });
 
 if (usingEmulators) {
@@ -51,4 +58,4 @@ if (usingEmulators) {
 }
 
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+googleProvider.setCustomParameters({ prompt: "select_account" });

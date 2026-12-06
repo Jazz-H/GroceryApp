@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
-import { formatCents } from '../lib/money';
-import { quickEntries, type QuickEntry } from '../lib/quickList';
-import { storeDef } from '../lib/stores';
-import type { CatalogEntry, Item, StoreId } from '../types';
+import { useMemo, useState } from "react";
+import { formatCents } from "../lib/money";
+import { quickEntries, type QuickEntry } from "../lib/quickList";
+import { storeDef } from "../lib/stores";
+import type { CatalogEntry, Item, StoreId } from "../types";
 
 /** One-tap re-adding: everything ever added (including imports), most-bought first. */
 export function QuickList({
@@ -13,10 +13,10 @@ export function QuickList({
 }: {
   catalog: CatalogEntry[];
   items: Item[];
-  store: StoreId | 'all';
+  store: StoreId | "all";
   onAdd: (e: QuickEntry) => Promise<void>;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState<Set<string>>(() => new Set());
   const entries = useMemo(
     () => quickEntries(catalog, items, store, query),
@@ -53,24 +53,30 @@ export function QuickList({
       {entries.length === 0 ? (
         <p className="empty muted">
           {catalog.length === 0
-            ? 'Everything you add or import shows up here, ready to add again with one tap.'
-            : 'Nothing matches.'}
+            ? "Everything you add or import shows up here, ready to add again with one tap."
+            : "Nothing matches."}
         </p>
       ) : (
         <section className="card list-card" aria-label="Quick add">
           {entries.map((e) => (
-            <div key={e.key} className={`it quick-it${e.onList ? ' on' : ''}`}>
+            <div key={e.key} className={`it quick-it${e.onList ? " on" : ""}`}>
               <span className="nm">
                 {e.name}
-                {store === 'all' && (
-                  <span className="quick-store"> · {storeDef(e.store).name}</span>
+                {store === "all" && (
+                  <span className="quick-store">
+                    {" "}
+                    · {storeDef(e.store).name}
+                  </span>
                 )}
               </span>
-              <span className={`pr${e.cents == null ? ' none' : ''}`}>
-                {e.cents == null ? '–' : formatCents(e.cents)}
+              <span className={`pr${e.cents == null ? " none" : ""}`}>
+                {e.cents == null ? "–" : formatCents(e.cents)}
               </span>
               {e.onList ? (
-                <span className="quick-added" aria-label={`${e.name} is on the list`}>
+                <span
+                  className="quick-added"
+                  aria-label={`${e.name} is on the list`}
+                >
                   On list
                 </span>
               ) : (

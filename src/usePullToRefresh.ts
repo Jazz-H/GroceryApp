@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
 export const PULL_TRIGGER = 70;
 
@@ -7,7 +7,10 @@ function atTop(target: EventTarget | null): boolean {
   let el = target instanceof Element ? (target as HTMLElement) : null;
   while (el && el !== document.body) {
     const style = getComputedStyle(el);
-    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+    if (
+      /(auto|scroll)/.test(style.overflowY) &&
+      el.scrollHeight > el.clientHeight + 1
+    ) {
       return el.scrollTop <= 0;
     }
     el = el.parentElement;
@@ -19,7 +22,10 @@ function atTop(target: EventTarget | null): boolean {
  * Pull down from the top of the page to refresh. Installed apps don't get the browser's
  * built-in gesture, so this provides one. Returns how far the indicator should be pulled.
  */
-export function usePullToRefresh(onRefresh: () => void): { pull: number; refreshing: boolean } {
+export function usePullToRefresh(onRefresh: () => void): {
+  pull: number;
+  refreshing: boolean;
+} {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const refreshRef = useRef(onRefresh);
@@ -35,7 +41,8 @@ export function usePullToRefresh(onRefresh: () => void): { pull: number; refresh
       if (e.touches.length !== 1) return;
       const t = e.target as Element | null;
       // Not while typing, picking from a list, or inside a bottom sheet.
-      if (t?.closest('input, textarea, select, .sheet, .sheet-backdrop')) return;
+      if (t?.closest("input, textarea, select, .sheet, .sheet-backdrop"))
+        return;
       if (!atTop(e.target)) return;
       startY = e.touches[0].clientY;
       distance = 0;
@@ -56,15 +63,15 @@ export function usePullToRefresh(onRefresh: () => void): { pull: number; refresh
       } else setPull(0);
     };
 
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchmove', onMove, { passive: true });
-    window.addEventListener('touchend', onEnd);
-    window.addEventListener('touchcancel', onEnd);
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    window.addEventListener("touchcancel", onEnd);
     return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('touchend', onEnd);
-      window.removeEventListener('touchcancel', onEnd);
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onEnd);
     };
   }, []);
 

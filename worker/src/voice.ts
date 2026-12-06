@@ -9,8 +9,8 @@
  * Repeats are skipped: the app keeps voiceOpen/{sha256(key)} listing what's on the Grocery list,
  * the relay reads it first, and each voice add appends its name there in the same commit.
  */
-import { normalizeName } from '../../src/lib/text';
-import { parseSpoken, splitDuplicates, spokenReply } from '../../src/lib/voice';
+import { normalizeName } from "../../src/lib/text";
+import { parseSpoken, splitDuplicates, spokenReply } from "../../src/lib/voice";
 
 export interface VoiceEnv {
   FIREBASE_PROJECT_ID: string;
@@ -28,12 +28,18 @@ export function resetVoiceLimits() {
 }
 
 const keyGone = () =>
-  text(403, 'That voice key doesn’t work anymore. Make a new one in Stocked’s settings.');
+  text(
+    403,
+    "That voice key doesn’t work anymore. Make a new one in Stocked’s settings.",
+  );
 
 function text(status: number, body: string) {
   return new Response(body, {
     status,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -47,27 +53,34 @@ const str = (s: string): Fs => ({ stringValue: s });
 const strs = (a: string[]): Fs => ({ arrayValue: { values: a.map(str) } });
 
 async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function randomId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(15));
   return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, 'A')
-    .replace(/\//g, 'B')
-    .replace(/=+$/, '');
+    .replace(/\+/g, "A")
+    .replace(/\//g, "B")
+    .replace(/=+$/, "");
 }
 
-async function readBody(request: Request): Promise<{ key: string; text: string } | null> {
-  const type = request.headers.get('Content-Type') ?? '';
+async function readBody(
+  request: Request,
+): Promise<{ key: string; text: string } | null> {
+  const type = request.headers.get("Content-Type") ?? "";
   try {
-    if (type.includes('application/json')) {
+    if (type.includes("application/json")) {
       const b = (await request.json()) as Record<string, unknown>;
-      return { key: String(b.key ?? ''), text: String(b.text ?? '') };
+      return { key: String(b.key ?? ""), text: String(b.text ?? "") };
     }
     const form = new URLSearchParams(await request.text());
-    return { key: form.get('key') ?? '', text: form.get('text') ?? '' };
+    return { key: form.get("key") ?? "", text: form.get("text") ?? "" };
   } catch {
     return null;
   }
@@ -80,20 +93,26 @@ export async function handleVoiceAdd(
   now = Date.now(),
 ): Promise<Response> {
   const body = await readBody(request);
-  if (!body) return text(400, 'Send JSON like {"key": "…", "text": "milk and eggs"}.');
+  if (!body)
+    return text(400, 'Send JSON like {"key": "…", "text": "milk and eggs"}.');
   const m = KEY_RE.exec(body.key.trim());
-  if (!m) return text(401, 'That voice key isn’t right. Copy it again from Stocked’s settings.');
+  if (!m)
+    return text(
+      401,
+      "That voice key isn’t right. Copy it again from Stocked’s settings.",
+    );
   const [key, hid, uid] = m;
 
   const recent = (addsAt.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= LIMIT) return text(429, 'That’s a lot of adds. Try again in a few minutes.');
+  if (recent.length >= LIMIT)
+    return text(429, "That’s a lot of adds. Try again in a few minutes.");
   recent.push(now);
   addsAt.set(key, recent);
 
   const spoken = parseSpoken(body.text.slice(0, 500));
   if (!spoken.length) return text(400, spokenReply([], []));
 
-  const base = env.FIRESTORE_BASE ?? 'https://firestore.googleapis.com/v1';
+  const base = env.FIRESTORE_BASE ?? "https://firestore.googleapis.com/v1";
   const db = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
   const hh = `${db}/households/${hid}`;
   const batchId = randomId().slice(0, 8);
@@ -105,10 +124,13 @@ export async function handleVoiceAdd(
   const onList =
     open.status === 200
       ? (
-          ((await open.json()) as { fields?: { names?: { arrayValue?: { values?: Fs[] } } } })
-            .fields?.names?.arrayValue?.values ?? []
+          (
+            (await open.json()) as {
+              fields?: { names?: { arrayValue?: { values?: Fs[] } } };
+            }
+          ).fields?.names?.arrayValue?.values ?? []
         )
-          .map((v) => ('stringValue' in v ? v.stringValue : ''))
+          .map((v) => ("stringValue" in v ? v.stringValue : ""))
           .filter(Boolean)
       : [];
   const { fresh: items, already } = splitDuplicates(spoken, onList);
@@ -126,23 +148,25 @@ export async function handleVoiceAdd(
             fields: {
               name: str(name),
               normalizedName: str(normalizeName(name)),
-              list: str('grocery'),
-              qty: { integerValue: String(Math.min(999, Math.max(1, item.qty))) },
-              unit: str(''),
-              note: str(''),
-              stores: strs(['target']),
+              list: str("grocery"),
+              qty: {
+                integerValue: String(Math.min(999, Math.max(1, item.qty))),
+              },
+              unit: str(""),
+              note: str(""),
+              stores: strs(["target"]),
               storeInfo: { mapValue: { fields: {} } },
-              status: str('open'),
+              status: str("open"),
               createdBy: str(uid),
               updatedBy: str(uid),
-              via: str('voice'),
+              via: str("voice"),
               voiceKey: str(key),
             },
           },
           currentDocument: { exists: false },
           updateTransforms: [
-            { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
-            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            { fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" },
+            { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" },
           ],
         },
         {
@@ -150,31 +174,36 @@ export async function handleVoiceAdd(
             name: `${hh}/activity/${randomId()}`,
             fields: {
               actorId: str(uid),
-              type: str('add'),
+              type: str("add"),
               itemIds: strs([id]),
               itemNames: strs([name]),
               batchId: str(batchId),
-              store: str('target'),
-              detail: str('voice'),
+              store: str("target"),
+              detail: str("voice"),
               voiceKey: str(key),
             },
           },
           currentDocument: { exists: false },
-          updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
+          updateTransforms: [
+            { fieldPath: "at", setToServerValue: "REQUEST_TIME" },
+          ],
         },
         {
           // Note it on the list snapshot, so saying it again before any app opens is caught.
           update: { name: openPath, fields: {} },
           updateMask: { fieldPaths: [] },
           updateTransforms: [
-            { fieldPath: 'names', appendMissingElements: { values: [str(normalizeName(name))] } },
-            { fieldPath: 'at', setToServerValue: 'REQUEST_TIME' },
+            {
+              fieldPath: "names",
+              appendMissingElements: { values: [str(normalizeName(name))] },
+            },
+            { fieldPath: "at", setToServerValue: "REQUEST_TIME" },
           ],
         },
       ];
       const res = await fetchFn(`${base}/${db}:commit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ writes }),
       });
       return { name, status: res.status };
@@ -184,12 +213,14 @@ export async function handleVoiceAdd(
   const added = results.filter((r) => r.status === 200).map((r) => r.name);
   if (!added.length) {
     const denied = results.some((r) => r.status === 403 || r.status === 401);
-    return denied ? keyGone() : text(502, 'Couldn’t reach your list. Try again in a minute.');
+    return denied
+      ? keyGone()
+      : text(502, "Couldn’t reach your list. Try again in a minute.");
   }
   const failed = results.length - added.length;
   return text(
     200,
     spokenReply(added, skipped) +
-      (failed ? ` ${failed} more didn’t go through; try them again.` : ''),
+      (failed ? ` ${failed} more didn’t go through; try them again.` : ""),
   );
 }

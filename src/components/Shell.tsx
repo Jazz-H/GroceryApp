@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { User } from "firebase/auth";
 import {
   useActiveTrips,
   useActivity,
@@ -8,8 +8,8 @@ import {
   useItems,
   useOnline,
   useReceiptsState,
-} from '../data/hooks';
-import { claimRecap } from '../data/household';
+} from "../data/hooks";
+import { claimRecap } from "../data/household";
 import {
   monthKey,
   monthLabel,
@@ -21,38 +21,46 @@ import {
   weekLabel,
   weekRecap,
   weekStart,
-} from '../lib/receipts';
-import { endTrip, joinTrip } from '../data/trips';
-import { useVoiceOpenSync } from '../data/voice';
-import { storeDef } from '../lib/stores';
-import { notify, refreshSubscription } from '../push';
-import type { Household, StoreId, Trip } from '../types';
-import { Feed } from './Feed';
-import { ListScreen } from './ListScreen';
-import { ReceiptFlow } from './ReceiptFlow';
-import { Settings } from './Settings';
-import { Spend } from './Spend';
-import { Meals } from './Meals';
-import { Avatar } from './ui';
-import { AppChrome } from './AppChrome';
+} from "../lib/receipts";
+import { endTrip, joinTrip } from "../data/trips";
+import { useVoiceOpenSync } from "../data/voice";
+import { storeDef } from "../lib/stores";
+import { notify, refreshSubscription } from "../push";
+import type { Household, StoreId, Trip } from "../types";
+import { Feed } from "./Feed";
+import { ListScreen } from "./ListScreen";
+import { ReceiptFlow } from "./ReceiptFlow";
+import { Settings } from "./Settings";
+import { Spend } from "./Spend";
+import { Meals } from "./Meals";
+import { Avatar } from "./ui";
+import { AppChrome } from "./AppChrome";
 
-type Tab = 'list' | 'meals' | 'spend' | 'us' | 'settings';
+type Tab = "list" | "meals" | "spend" | "us" | "settings";
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'list', label: 'List' },
-  { id: 'meals', label: 'Meals' },
-  { id: 'spend', label: 'Spend' },
-  { id: 'us', label: 'Us' },
-  { id: 'settings', label: 'Settings' },
+  { id: "list", label: "List" },
+  { id: "meals", label: "Meals" },
+  { id: "spend", label: "Spend" },
+  { id: "us", label: "Us" },
+  { id: "settings", label: "Settings" },
 ];
 
 function tabFromHash(): Tab {
-  const h = location.hash.replace('#', '');
-  if (h.startsWith('import=')) return 'settings';
-  if (h.startsWith('receipts=') || h.startsWith('recap-')) return 'spend';
-  return h === 'us' || h === 'settings' || h === 'spend' || h === 'meals' ? h : 'list';
+  const h = location.hash.replace("#", "");
+  if (h.startsWith("import=")) return "settings";
+  if (h.startsWith("receipts=") || h.startsWith("recap-")) return "spend";
+  return h === "us" || h === "settings" || h === "spend" || h === "meals"
+    ? h
+    : "list";
 }
 
-export function Shell({ user, household }: { user: User; household: Household }) {
+export function Shell({
+  user,
+  household,
+}: {
+  user: User;
+  household: Household;
+}) {
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const loadedItems = useItems(household.id);
   const items = loadedItems ?? [];
@@ -72,7 +80,7 @@ export function Shell({ user, household }: { user: User; household: Household })
   function requestAdd() {
     // iOS only shows the keyboard for a field focused during the tap itself.
     keyboardProxy.current?.focus();
-    if (tab !== 'list') go('list');
+    if (tab !== "list") go("list");
     setAddRequested(true);
   }
 
@@ -82,17 +90,17 @@ export function Shell({ user, household }: { user: User; household: Household })
     // Items checked off at this store since the trip started.
     const checked = items.filter(
       (i) =>
-        i.status === 'checked' &&
-        i.list === 'grocery' &&
+        i.status === "checked" &&
+        i.list === "grocery" &&
         i.stores.includes(trip.store) &&
         i.updatedAt >= trip.startedAt,
     ).length;
-    void notify(household.id, 'trip_end', { store: trip.store, checked });
+    void notify(household.id, "trip_end", { store: trip.store, checked });
   }
 
   async function join(trip: Trip) {
     await joinTrip(household.id, user.uid, trip);
-    void notify(household.id, 'trip_join', { store: trip.store });
+    void notify(household.id, "trip_join", { store: trip.store });
   }
   const online = useOnline();
   const receipts = useReceiptsState(household.id);
@@ -107,8 +115,8 @@ export function Shell({ user, household }: { user: User; household: Household })
     void claimRecap(household.id, last)
       .then((mine) => {
         if (!mine) return;
-        return notify(household.id, 'recap', {
-          month: monthLabel(last).split(' ')[0],
+        return notify(household.id, "recap", {
+          month: monthLabel(last).split(" ")[0],
           cents: recap.cents,
           receipts: recap.receipts,
           topStore: recap.topStore ?? undefined,
@@ -129,58 +137,71 @@ export function Shell({ user, household }: { user: User; household: Household })
     if (recap.cents <= 0) return;
     // Budget so far in the month the week ended in.
     const month = monthKey(shiftWeek(start, 1) - 1);
-    void claimRecap(household.id, key, 'weekRecapSentFor')
+    void claimRecap(household.id, key, "weekRecapSentFor")
       .then((mine) => {
         if (!mine) return;
-        return notify(household.id, 'week_recap', {
+        return notify(household.id, "week_recap", {
           week: weekLabel(start),
           cents: recap.cents,
           receipts: recap.receipts,
           topStore: recap.topStore ?? undefined,
           topCents: recap.topCents,
           prevCents: recap.prevCents,
-          month: monthLabel(month).split(' ')[0],
+          month: monthLabel(month).split(" ")[0],
           monthCents: summarizeMonth(receipts, month).cents,
           budgetCents: household.budgetCents ?? undefined,
         });
       })
       .catch(() => undefined);
-  }, [receipts, household.id, household.weekRecapSentFor, household.budgetCents]);
+  }, [
+    receipts,
+    household.id,
+    household.weekRecapSentFor,
+    household.budgetCents,
+  ]);
 
   useEffect(() => {
     void refreshSubscription(household.id, user.uid).catch(() => undefined);
     // The service worker renews a subscription the browser rotated; save the new one.
     const onMessage = (e: MessageEvent) => {
-      if (e.data?.type === 'push-resubscribed')
+      if (e.data?.type === "push-resubscribed")
         void refreshSubscription(household.id, user.uid).catch(() => undefined);
     };
-    navigator.serviceWorker?.addEventListener('message', onMessage);
-    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () =>
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, [household.id, user.uid]);
 
   // iOS can leave the page shifted up after the keyboard closes. Put it back.
   useEffect(() => {
     const onBlur = (e: FocusEvent) => {
-      if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) return;
+      if (!(
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      ))
+        return;
       window.setTimeout(() => {
         const active = document.activeElement;
-        if (!(active instanceof HTMLInputElement || active instanceof HTMLSelectElement))
+        if (!(
+          active instanceof HTMLInputElement ||
+          active instanceof HTMLSelectElement
+        ))
           window.scrollTo(0, 0);
       }, 100);
     };
-    document.addEventListener('focusout', onBlur);
-    return () => document.removeEventListener('focusout', onBlur);
+    document.addEventListener("focusout", onBlur);
+    return () => document.removeEventListener("focusout", onBlur);
   }, []);
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   function go(t: Tab) {
     setTab(t);
-    history.replaceState(null, '', t === 'list' ? location.pathname : `#${t}`);
+    history.replaceState(null, "", t === "list" ? location.pathname : `#${t}`);
   }
 
   return (
@@ -200,10 +221,10 @@ export function Shell({ user, household }: { user: User; household: Household })
             <Avatar member={starter} size={20} />
             <span>
               {mine
-                ? trip.mode === 'together'
+                ? trip.mode === "together"
                   ? `Shopping together at ${store}`
                   : `You’re shopping at ${store}`
-                : `${starter?.name ?? 'Someone'} is shopping ${trip.mode === 'solo' ? 'solo ' : ''}at ${store}`}
+                : `${starter?.name ?? "Someone"} is shopping ${trip.mode === "solo" ? "solo " : ""}at ${store}`}
             </span>
             {mine ? (
               <button className="btn small" onClick={() => finishTrip(trip)}>
@@ -218,8 +239,11 @@ export function Shell({ user, household }: { user: User; household: Household })
         );
       })}
       {/* Keyed by tab so each tab starts at the top instead of inheriting another tab's scroll. */}
-      <div className={`screen${tab === 'list' ? ' screen-fixed' : ''}`} key={tab}>
-        {tab === 'list' && (
+      <div
+        className={`screen${tab === "list" ? " screen-fixed" : ""}`}
+        key={tab}
+      >
+        {tab === "list" && (
           <ListScreen
             user={user}
             household={household}
@@ -232,14 +256,26 @@ export function Shell({ user, household }: { user: User; household: Household })
             onAddHandled={onAddHandled}
           />
         )}
-        {tab === 'spend' && (
-          <Spend household={household} uid={user.uid} items={items} catalog={catalog} />
+        {tab === "spend" && (
+          <Spend
+            household={household}
+            uid={user.uid}
+            items={items}
+            catalog={catalog}
+          />
         )}
-        {tab === 'meals' && (
-          <Meals household={household} uid={user.uid} items={items} catalog={catalog} />
+        {tab === "meals" && (
+          <Meals
+            household={household}
+            uid={user.uid}
+            items={items}
+            catalog={catalog}
+          />
         )}
-        {tab === 'us' && <Feed household={household} events={activity} />}
-        {tab === 'settings' && <Settings user={user} household={household} items={items} />}
+        {tab === "us" && <Feed household={household} events={activity} />}
+        {tab === "settings" && (
+          <Settings user={user} household={household} items={items} />
+        )}
       </div>
       {receiptFor && (
         <ReceiptFlow
@@ -261,10 +297,20 @@ export function Shell({ user, household }: { user: User; household: Household })
           {toast}
         </div>
       )}
-      <input ref={keyboardProxy} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
+      <input
+        ref={keyboardProxy}
+        className="keyboard-proxy"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
       <nav className="tabbar" aria-label="Main">
         {TABS.slice(0, 2).map((t) => (
-          <TabButton key={t.id} t={t} current={tab === t.id} onClick={() => go(t.id)} />
+          <TabButton
+            key={t.id}
+            t={t}
+            current={tab === t.id}
+            onClick={() => go(t.id)}
+          />
         ))}
         <span className="tab-plus">
           <button aria-label="Add items" onClick={requestAdd}>
@@ -283,7 +329,12 @@ export function Shell({ user, household }: { user: User; household: Household })
           </button>
         </span>
         {TABS.slice(2).map((t) => (
-          <TabButton key={t.id} t={t} current={tab === t.id} onClick={() => go(t.id)} />
+          <TabButton
+            key={t.id}
+            t={t}
+            current={tab === t.id}
+            onClick={() => go(t.id)}
+          />
         ))}
       </nav>
     </div>
@@ -300,7 +351,7 @@ function TabButton({
   onClick: () => void;
 }) {
   return (
-    <button aria-current={current ? 'page' : undefined} onClick={onClick}>
+    <button aria-current={current ? "page" : undefined} onClick={onClick}>
       <TabIcon id={t.id} />
       {t.label}
     </button>
@@ -311,36 +362,36 @@ function TabIcon({ id }: { id: Tab }) {
   const common = {
     width: 22,
     height: 22,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
     strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
   };
-  if (id === 'list')
+  if (id === "list")
     return (
       <svg {...common}>
         <rect x="4" y="3" width="16" height="18" rx="2.5" />
         <path d="M8 8h8M8 12h8M8 16h5" />
       </svg>
     );
-  if (id === 'meals')
+  if (id === "meals")
     return (
       <svg {...common}>
         <path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10" />
         <path d="M17 21V3c-2 0-3.5 2.5-3.5 6.5S15 14 17 14" />
       </svg>
     );
-  if (id === 'spend')
+  if (id === "spend")
     return (
       <svg {...common}>
         <path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z" />
         <path d="M9 8h6M9 12h6M9 16h3" />
       </svg>
     );
-  if (id === 'us')
+  if (id === "us")
     return (
       <svg {...common}>
         <circle cx="9" cy="9" r="3.2" />

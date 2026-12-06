@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { lookupBarcode, rememberBarcode } from '../data/barcodes';
-import { isProductCode, normalizeCode } from '../lib/barcode';
-import { CloseIcon } from './icons';
-import { Button } from './ui/button';
+import { useEffect, useRef, useState } from "react";
+import { lookupBarcode, rememberBarcode } from "../data/barcodes";
+import { isProductCode, normalizeCode } from "../lib/barcode";
+import { CloseIcon } from "./icons";
+import { Button } from "./ui/button";
 
-const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 
 interface Detector {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
@@ -24,26 +24,30 @@ async function makeDetector(): Promise<Detector> {
     }
   ).BarcodeDetector;
   if (Native) {
-    const supported = (await Native.getSupportedFormats?.().catch(() => [])) ?? [];
-    if (FORMATS.some((f) => supported.includes(f))) return new Native({ formats: FORMATS });
+    const supported =
+      (await Native.getSupportedFormats?.().catch(() => [])) ?? [];
+    if (FORMATS.some((f) => supported.includes(f)))
+      return new Native({ formats: FORMATS });
   }
   const [{ BarcodeDetector, prepareZXingModule }, wasm] = await Promise.all([
-    import('barcode-detector/ponyfill'),
-    import('zxing-wasm/reader/zxing_reader.wasm?url'),
+    import("barcode-detector/ponyfill"),
+    import("zxing-wasm/reader/zxing_reader.wasm?url"),
   ]);
   prepareZXingModule({
     overrides: {
       locateFile: (path: string, prefix: string) =>
-        path.endsWith('.wasm') ? wasm.default : prefix + path,
+        path.endsWith(".wasm") ? wasm.default : prefix + path,
     },
   });
-  return new BarcodeDetector({ formats: FORMATS as never }) as unknown as Detector;
+  return new BarcodeDetector({
+    formats: FORMATS as never,
+  }) as unknown as Detector;
 }
 
 type Found =
-  | { state: 'looking'; code: string }
-  | { state: 'found'; code: string; name: string; known: boolean }
-  | { state: 'unknown'; code: string };
+  | { state: "looking"; code: string }
+  | { state: "found"; code: string; name: string; known: boolean }
+  | { state: "unknown"; code: string };
 
 /** Full-screen camera that reads a product barcode and turns it into an item name. */
 export function BarcodeScanner({
@@ -58,7 +62,7 @@ export function BarcodeScanner({
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [ready, setReady] = useState(false);
   const paused = useRef(false);
 
@@ -69,7 +73,7 @@ export function BarcodeScanner({
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: { facingMode: { ideal: "environment" } },
           audio: false,
         });
         if (!alive || !video.current) return;
@@ -87,20 +91,20 @@ export function BarcodeScanner({
               paused.current = true;
               navigator.vibrate?.(40);
               const code = normalizeCode(hit);
-              setFound({ state: 'looking', code });
+              setFound({ state: "looking", code });
               const res = await lookupBarcode(hid, code);
               if (!alive) return;
               if (res) {
                 setName(res.name);
                 setFound({
-                  state: 'found',
+                  state: "found",
                   code,
                   name: res.name,
-                  known: res.source === 'remembered',
+                  known: res.source === "remembered",
                 });
               } else {
-                setName('');
-                setFound({ state: 'unknown', code });
+                setName("");
+                setFound({ state: "unknown", code });
               }
             }
           }
@@ -110,10 +114,10 @@ export function BarcodeScanner({
       } catch (e) {
         const msg = (e as Error).name;
         setError(
-          msg === 'NotAllowedError'
-            ? 'Camera access was blocked. Allow the camera for Stocked in your phone’s settings, then try again.'
-            : msg === 'NotFoundError'
-              ? 'No camera found on this device.'
+          msg === "NotAllowedError"
+            ? "Camera access was blocked. Allow the camera for Stocked in your phone’s settings, then try again."
+            : msg === "NotFoundError"
+              ? "No camera found on this device."
               : `Couldn’t start the camera: ${(e as Error).message}`,
         );
       }
@@ -127,21 +131,31 @@ export function BarcodeScanner({
 
   function scanAgain() {
     setFound(null);
-    setName('');
+    setName("");
     paused.current = false;
   }
 
   async function use() {
-    if (!found || found.state === 'looking' || !name.trim()) return;
+    if (!found || found.state === "looking" || !name.trim()) return;
     await rememberBarcode(hid, found.code, name.trim()).catch(() => undefined);
     onName(name.trim());
   }
 
   return (
-    <div className="scanner" role="dialog" aria-modal="true" aria-labelledby="scanner-title">
+    <div
+      className="scanner"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="scanner-title"
+    >
       <div className="scanner-top">
         <h2 id="scanner-title">Scan a barcode</h2>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close scanner">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label="Close scanner"
+        >
           <CloseIcon />
         </Button>
       </div>
@@ -152,7 +166,9 @@ export function BarcodeScanner({
       ) : (
         <div className="scanner-view">
           <video ref={video} playsInline muted aria-label="Camera" />
-          {!found && ready && <div className="scanner-frame" aria-hidden="true" />}
+          {!found && ready && (
+            <div className="scanner-frame" aria-hidden="true" />
+          )}
           {!ready && (
             <p className="scanner-starting" role="status">
               Starting the camera…
@@ -161,19 +177,21 @@ export function BarcodeScanner({
         </div>
       )}
       {!found && !error && (
-        <p className="scanner-hint">Point the camera at the barcode on the package.</p>
+        <p className="scanner-hint">
+          Point the camera at the barcode on the package.
+        </p>
       )}
       {found && (
         <div className="scanner-result" role="status">
-          {found.state === 'looking' ? (
+          {found.state === "looking" ? (
             <p>Looking up {found.code}…</p>
           ) : (
             <>
               <p className="muted">
-                {found.state === 'found'
+                {found.state === "found"
                   ? found.known
-                    ? 'You’ve scanned this before.'
-                    : 'Found it. Edit the name if you like.'
+                    ? "You’ve scanned this before."
+                    : "Found it. Edit the name if you like."
                   : `Not in the product database (${found.code}). What is it?`}
               </p>
               <label htmlFor="scan-name" className="sr-only">
@@ -182,7 +200,7 @@ export function BarcodeScanner({
               <input
                 id="scan-name"
                 value={name}
-                autoFocus={found.state === 'unknown'}
+                autoFocus={found.state === "unknown"}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Chobani strawberry yogurt"
               />

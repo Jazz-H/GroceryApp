@@ -1,7 +1,14 @@
-import { addDoc, collection, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "../firebase";
 
-const settlements = (hid: string) => collection(db, 'households', hid, 'settlements');
+const settlements = (hid: string) =>
+  collection(db, "households", hid, "settlements");
 
 /** Records that `from` paid `to` back. */
 export async function recordSettlement(
@@ -11,7 +18,13 @@ export async function recordSettlement(
   to: string,
   cents: number,
 ): Promise<void> {
-  await addDoc(settlements(hid), { from, to, cents: Math.round(cents), by, at: serverTimestamp() });
+  await addDoc(settlements(hid), {
+    from,
+    to,
+    cents: Math.round(cents),
+    by,
+    at: serverTimestamp(),
+  });
 }
 
 export async function undoSettlement(hid: string, id: string): Promise<void> {

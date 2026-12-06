@@ -1,6 +1,6 @@
-import type { ActivityEvent, CatalogEntry, Item, StoreId } from '../types';
-import { DEFAULT_STORE } from './stores';
-import { normalizeName } from './text';
+import type { ActivityEvent, CatalogEntry, Item, StoreId } from "../types";
+import { DEFAULT_STORE } from "./stores";
+import { normalizeName } from "./text";
 
 const DAY = 86_400_000;
 
@@ -44,7 +44,10 @@ interface History {
  * Merges the catalog with recent "add" events from the activity log. The log covers households
  * (and items) from before the catalog existed; the catalog wins when both know an item.
  */
-function histories(catalog: CatalogEntry[], activity: ActivityEvent[]): History[] {
+function histories(
+  catalog: CatalogEntry[],
+  activity: ActivityEvent[],
+): History[] {
   const byKey = new Map<string, History>();
   for (const c of catalog) {
     if (!c.key || !c.name) continue;
@@ -58,7 +61,7 @@ function histories(catalog: CatalogEntry[], activity: ActivityEvent[]): History[
   }
   const fromLog = new Map<string, History>();
   for (const e of activity) {
-    if (e.type !== 'add') continue;
+    if (e.type !== "add") continue;
     e.itemNames.forEach((name) => {
       const key = catalogKey(name);
       if (!key || byKey.has(key)) return;
@@ -95,7 +98,9 @@ export function suggestUsuals(
   now: number = Date.now(),
   max = 8,
 ): Usual[] {
-  const listed = new Set(onList.map((i) => i.normalizedName || catalogKey(i.name)));
+  const listed = new Set(
+    onList.map((i) => i.normalizedName || catalogKey(i.name)),
+  );
   const scored: (Usual & { score: number })[] = [];
   for (const h of histories(catalog, activity)) {
     if (listed.has(h.key) || !h.addedAt.length) continue;

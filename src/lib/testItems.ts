@@ -1,4 +1,4 @@
-import type { Item, StoreId, StoreInfo } from '../types';
+import type { Item, StoreId, StoreInfo } from "../types";
 
 let n = 0;
 /** Builds an Item for tests with sensible defaults. */
@@ -13,20 +13,27 @@ export function makeItem(
     id: `i${n}`,
     name,
     normalizedName: name.toLowerCase(),
-    list: 'grocery',
+    list: "grocery",
     qty: 1,
-    unit: '',
-    note: '',
+    unit: "",
+    note: "",
     stores,
     storeInfo: info,
-    status: 'open',
-    createdBy: 'u1',
+    status: "open",
+    createdBy: "u1",
     createdAt: n,
-    updatedBy: 'u1',
+    updatedBy: "u1",
     updatedAt: n,
     ...extra,
   };
 }
 
-export const aisle = (label: string): StoreInfo['aisle'] => ({ label, source: 'manual' });
-export const price = (cents: number): StoreInfo['price'] => ({ cents, kind: 'manual', at: 0 });
+export const aisle = (label: string): StoreInfo["aisle"] => ({
+  label,
+  source: "manual",
+});
+export const price = (cents: number): StoreInfo["price"] => ({
+  cents,
+  kind: "manual",
+  at: 0,
+});

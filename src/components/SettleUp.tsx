@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import { useSettlements } from '../data/hooks';
-import { recordSettlement, undoSettlement } from '../data/settle';
-import { formatCents } from '../lib/money';
-import { balances } from '../lib/settle';
-import type { Household, Receipt } from '../types';
-import { Avatar, Sheet } from './ui';
-import { Button } from './ui/button';
+import { useMemo, useState } from "react";
+import { useSettlements } from "../data/hooks";
+import { recordSettlement, undoSettlement } from "../data/settle";
+import { formatCents } from "../lib/money";
+import { balances } from "../lib/settle";
+import type { Household, Receipt } from "../types";
+import { Avatar, Sheet } from "./ui";
+import { Button } from "./ui/button";
 
 /**
  * Who's paid more for shared groceries, split equally, and a button to mark it paid back.
@@ -30,7 +30,8 @@ export function SettleUp({
   const [busy, setBusy] = useState(false);
   // Just marked as paid back here: keep the card up with Undo until dismissed.
   const [justSettled, setJustSettled] = useState(false);
-  const name = (id: string) => household.members[id]?.name?.split(/\s+/)[0] ?? 'Someone';
+  const name = (id: string) =>
+    household.members[id]?.name?.split(/\s+/)[0] ?? "Someone";
 
   if (household.memberIds.length < 2) return null;
   const owed = balance.transfers[0];
@@ -59,21 +60,29 @@ export function SettleUp({
             <span>
               <b>{name(owed.from)}</b> owes <b>{name(owed.to)}</b>
             </span>
-            <span className="settle-amount mono">{formatCents(owed.cents)}</span>
+            <span className="settle-amount mono">
+              {formatCents(owed.cents)}
+            </span>
           </div>
           <p className="muted">
-            Groceries split evenly. {name(owed.to)} has paid {formatCents(owed.cents * 2)} more in
-            total{last ? ' since the last settle-up' : ''}.
+            Groceries split evenly. {name(owed.to)} has paid{" "}
+            {formatCents(owed.cents * 2)} more in total
+            {last ? " since the last settle-up" : ""}.
           </p>
           {confirming ? (
             <div className="row-actions">
               <span className="muted">
-                Did {name(owed.from)} pay {name(owed.to)} {formatCents(owed.cents)}?
+                Did {name(owed.from)} pay {name(owed.to)}{" "}
+                {formatCents(owed.cents)}?
               </span>
               <Button onClick={settle} disabled={busy}>
-                {busy ? 'Saving…' : 'Yes, settled'}
+                {busy ? "Saving…" : "Yes, settled"}
               </Button>
-              <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+              <Button
+                variant="secondary"
+                onClick={() => setConfirming(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
             </div>
@@ -89,8 +98,8 @@ export function SettleUp({
         last && (
           <>
             <p className="muted">
-              Settled: {name(last.from)} paid {name(last.to)} {formatCents(last.cents)}. You’re all
-              square.
+              Settled: {name(last.from)} paid {name(last.to)}{" "}
+              {formatCents(last.cents)}. You’re all square.
             </p>
             <div className="row-actions">
               <Button variant="secondary" onClick={() => setJustSettled(false)}>
@@ -122,7 +131,8 @@ export function SettleHistory({
   const settlements = useSettlements(household.id);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const name = (id: string) => household.members[id]?.name?.split(/\s+/)[0] ?? 'Someone';
+  const name = (id: string) =>
+    household.members[id]?.name?.split(/\s+/)[0] ?? "Someone";
 
   async function remove(id: string) {
     setBusy(true);
@@ -148,14 +158,17 @@ export function SettleHistory({
         <p className="muted">No settle-ups recorded.</p>
       ) : (
         <>
-          <p className="muted">Removing a settle-up puts that amount back into who owes whom.</p>
+          <p className="muted">
+            Removing a settle-up puts that amount back into who owes whom.
+          </p>
           <ul className="report-list settle-history">
             {settlements.map((s) => (
               <li key={s.id}>
                 {confirm === s.id ? (
                   <>
                     <span>
-                      Remove {name(s.from)} → {name(s.to)} {formatCents(s.cents)}?
+                      Remove {name(s.from)} → {name(s.to)}{" "}
+                      {formatCents(s.cents)}?
                     </span>
                     <span className="row-actions">
                       <Button
@@ -164,9 +177,13 @@ export function SettleHistory({
                         onClick={() => remove(s.id)}
                         disabled={busy}
                       >
-                        {busy ? 'Removing…' : 'Remove'}
+                        {busy ? "Removing…" : "Remove"}
                       </Button>
-                      <Button variant="secondary" size="sm" onClick={() => setConfirm(null)}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirm(null)}
+                      >
                         Keep
                       </Button>
                     </span>
@@ -174,15 +191,15 @@ export function SettleHistory({
                 ) : (
                   <>
                     <span>
-                      <b>{name(s.from)}</b> paid <b>{name(s.to)}</b>{' '}
+                      <b>{name(s.from)}</b> paid <b>{name(s.to)}</b>{" "}
                       <span className="mono">{formatCents(s.cents)}</span>
                       <span className="muted">
-                        {' '}
-                        ·{' '}
+                        {" "}
+                        ·{" "}
                         {new Date(s.at).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
                         })}
                       </span>
                     </span>

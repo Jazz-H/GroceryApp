@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { applyUpdate, onUpdateReady, refreshApp } from '../pwa';
-import { PULL_TRIGGER, usePullToRefresh } from '../usePullToRefresh';
+import { useEffect, useState } from "react";
+import { applyUpdate, onUpdateReady, refreshApp } from "../pwa";
+import { PULL_TRIGGER, usePullToRefresh } from "../usePullToRefresh";
 
 /** Pull-to-refresh indicator and the "new version" banner. */
 export function AppChrome() {
@@ -19,12 +19,16 @@ export function AppChrome() {
           aria-live="polite"
         >
           <span
-            className={`ptr-arrow${ready ? ' up' : ''}${refreshing ? ' spin' : ''}`}
+            className={`ptr-arrow${ready ? " up" : ""}${refreshing ? " spin" : ""}`}
             aria-hidden="true"
           >
-            {refreshing ? '↻' : '↓'}
+            {refreshing ? "↻" : "↓"}
           </span>
-          {refreshing ? 'Refreshing…' : ready ? 'Release to refresh' : 'Pull to refresh'}
+          {refreshing
+            ? "Refreshing…"
+            : ready
+              ? "Release to refresh"
+              : "Pull to refresh"}
         </div>
       )}
       {updateReady && (

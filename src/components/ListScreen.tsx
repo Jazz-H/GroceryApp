@@ -6,8 +6,8 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
-} from 'react';
-import type { User } from 'firebase/auth';
+} from "react";
+import type { User } from "firebase/auth";
 import {
   addItems,
   deleteItems,
@@ -15,20 +15,20 @@ import {
   pickUpOrder,
   placeOrder,
   setChecked,
-} from '../data/items';
-import { saveRecipe } from '../data/meals';
-import { startTrip } from '../data/trips';
-import { aisleLabel, buildBoard, itemsInView } from '../lib/aisles';
-import { cardLook, groupIntoCards, partnerAddsToday } from '../lib/cards';
-import { formatCents, lineCents } from '../lib/money';
-import { DEFAULT_STORE, STORES, storeDef } from '../lib/stores';
-import { parseQuickAdd, type QuickAdd } from '../lib/text';
-import { suggestUsuals, type Usual } from '../lib/usuals';
-import { BarcodeScanner } from './BarcodeScanner';
-import { BarcodeIcon, RecipeIcon } from './icons';
-import { QuickList } from './QuickList';
-import { RecipeSheet } from './RecipeSheet';
-import { notify } from '../push';
+} from "../data/items";
+import { saveRecipe } from "../data/meals";
+import { startTrip } from "../data/trips";
+import { aisleLabel, buildBoard, itemsInView } from "../lib/aisles";
+import { cardLook, groupIntoCards, partnerAddsToday } from "../lib/cards";
+import { formatCents, lineCents } from "../lib/money";
+import { DEFAULT_STORE, STORES, storeDef } from "../lib/stores";
+import { parseQuickAdd, type QuickAdd } from "../lib/text";
+import { suggestUsuals, type Usual } from "../lib/usuals";
+import { BarcodeScanner } from "./BarcodeScanner";
+import { BarcodeIcon, RecipeIcon } from "./icons";
+import { QuickList } from "./QuickList";
+import { RecipeSheet } from "./RecipeSheet";
+import { notify } from "../push";
 import type {
   ActivityEvent,
   CatalogEntry,
@@ -38,15 +38,19 @@ import type {
   StoreId,
   Trip,
   TripMode,
-} from '../types';
-import { ItemSheet } from './ItemSheet';
-import { ListTabs } from './ListTabs';
-import { listName } from '../lib/lists';
-import { Avatar, markerStyle, Sheet, SortIcon } from './ui';
+} from "../types";
+import { ItemSheet } from "./ItemSheet";
+import { ListTabs } from "./ListTabs";
+import { listName } from "../lib/lists";
+import { Avatar, markerStyle, Sheet, SortIcon } from "./ui";
 
-type StoreFilter = StoreId | 'all';
+type StoreFilter = StoreId | "all";
 
-function readPref<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
+function readPref<T extends string>(
+  key: string,
+  fallback: T,
+  allowed: readonly T[],
+): T {
   try {
     const v = localStorage.getItem(key) as T | null;
     return v && allowed.includes(v) ? v : fallback;
@@ -62,25 +66,27 @@ function writePref(key: string, value: string) {
   }
 }
 
-const FILTERS: readonly StoreFilter[] = ['all', ...STORES.map((s) => s.id)];
+const FILTERS: readonly StoreFilter[] = ["all", ...STORES.map((s) => s.id)];
 
 /** How long a removal waits for Undo before it really happens. */
 const UNDO_MS = 6000;
 
 /** Target's own search for an item, which opens the Target app on phones that have it. */
 function targetSearchUrl(name: string): string {
-  return 'https://www.target.com/s?searchTerm=' + encodeURIComponent(name);
+  return "https://www.target.com/s?searchTerm=" + encodeURIComponent(name);
 }
 
 function readCart(): Set<string> {
   try {
-    return new Set(JSON.parse(localStorage.getItem('fb.cart') ?? '[]') as string[]);
+    return new Set(
+      JSON.parse(localStorage.getItem("fb.cart") ?? "[]") as string[],
+    );
   } catch {
     return new Set();
   }
 }
 function writeCart(ids: Set<string>) {
-  writePref('fb.cart', JSON.stringify([...ids]));
+  writePref("fb.cart", JSON.stringify([...ids]));
 }
 
 export function ListScreen({
@@ -105,16 +111,20 @@ export function ListScreen({
   addRequested?: boolean;
   onAddHandled?: () => void;
 }) {
-  const [list, setList] = useState<ListId>('grocery');
+  const [list, setList] = useState<ListId>("grocery");
   // If the list being shown is deleted (here or on the other phone), go back to Grocery.
   const listGone =
-    list !== 'grocery' && list !== 'nice' && !household.lists?.some((l) => l.id === list);
-  if (listGone) setList('grocery');
+    list !== "grocery" &&
+    list !== "nice" &&
+    !household.lists?.some((l) => l.id === list);
+  if (listGone) setList("grocery");
   // The quick list adds to Grocery, so it keeps `list` on 'grocery' while it's showing.
   const [quick, setQuick] = useState(false);
-  const [store, setStoreState] = useState<StoreFilter>(() => readPref('fb.store', 'all', FILTERS));
+  const [store, setStoreState] = useState<StoreFilter>(() =>
+    readPref("fb.store", "all", FILTERS),
+  );
   const [sortByAisle, setSortState] = useState(
-    () => readPref('fb.sort', 'off', ['on', 'off'] as const) === 'on',
+    () => readPref("fb.sort", "off", ["on", "off"] as const) === "on",
   );
   const [editing, setEditing] = useState<Item | null>(null);
   const [tripSheet, setTripSheet] = useState(false);
@@ -129,9 +139,9 @@ export function ListScreen({
     const target = e.target as HTMLElement;
     const blank =
       target === e.currentTarget ||
-      target.classList.contains('empty') ||
-      target.classList.contains('grp') ||
-      target.classList.contains('clear-row');
+      target.classList.contains("empty") ||
+      target.classList.contains("grp") ||
+      target.classList.contains("clear-row");
     if (!blank || loading) return;
     keyboardProxy.current?.focus();
     setAdding(true);
@@ -154,27 +164,30 @@ export function ListScreen({
       const s = m?.[1] as StoreFilter | undefined;
       if (!s || !FILTERS.includes(s)) return;
       setStoreState(s);
-      writePref('fb.store', s);
-      setList('grocery');
+      writePref("fb.store", s);
+      setList("grocery");
       setQuick(false);
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, "", location.pathname);
     };
     apply();
-    window.addEventListener('hashchange', apply);
-    return () => window.removeEventListener('hashchange', apply);
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, []);
 
   const setStore = (s: StoreFilter) => {
     setStoreState(s);
-    writePref('fb.store', s);
+    writePref("fb.store", s);
   };
   const setSort = (on: boolean) => {
     setSortState(on);
-    writePref('fb.sort', on ? 'on' : 'off');
+    writePref("fb.sort", on ? "on" : "off");
   };
 
   // ---- Removals wait UNDO_MS for Undo, hidden from the board meanwhile ----
-  const [pending, setPending] = useState<{ items: Item[]; label: string } | null>(null);
+  const [pending, setPending] = useState<{
+    items: Item[];
+    label: string;
+  } | null>(null);
   const pendingRef = useRef(pending);
   const pendingTimer = useRef(0);
   const commitPending = useCallback(() => {
@@ -195,8 +208,8 @@ export function ListScreen({
       items: toRemove,
       label:
         toRemove.length === 1
-          ? 'Removed ' + toRemove[0].name
-          : 'Removed ' + toRemove.length + ' items',
+          ? "Removed " + toRemove[0].name
+          : "Removed " + toRemove.length + " items",
     };
     pendingRef.current = p;
     setPending(p);
@@ -209,12 +222,13 @@ export function ListScreen({
   }
   // Don't lose a removal when the app is closed, hidden or left for another tab.
   useEffect(() => {
-    const onHide = () => document.visibilityState === 'hidden' && commitPending();
-    document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', commitPending);
+    const onHide = () =>
+      document.visibilityState === "hidden" && commitPending();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", commitPending);
     return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('pagehide', commitPending);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", commitPending);
       commitPending();
     };
     // commitPending, not []. The cleanup commits the pending removal, so an
@@ -227,7 +241,10 @@ export function ListScreen({
     const hidden = new Set(pending?.items.map((i) => i.id));
     return hidden.size ? items.filter((i) => !hidden.has(i.id)) : items;
   }, [items, pending]);
-  const onList = useMemo(() => visibleItems.filter((i) => i.list === list), [visibleItems, list]);
+  const onList = useMemo(
+    () => visibleItems.filter((i) => i.list === list),
+    [visibleItems, list],
+  );
 
   // ---- Usuals ----
   const usuals = useMemo(
@@ -242,20 +259,32 @@ export function ListScreen({
     setCartState(next);
     writeCart(next);
   };
-  const showPickup = store === 'target' && list === 'grocery';
+  const showPickup = store === "target" && list === "grocery";
   const cartItems = onList.filter(
-    (i) => cart.has(i.id) && i.status === 'open' && i.stores.includes('target'),
+    (i) => cart.has(i.id) && i.status === "open" && i.stores.includes("target"),
   );
-  const orderedInView = itemsInView(onList, store).filter((i) => i.status === 'ordered');
+  const orderedInView = itemsInView(onList, store).filter(
+    (i) => i.status === "ordered",
+  );
   async function onOrderPlaced() {
     const n = cartItems.length;
-    await placeOrder(household.id, user.uid, cartItems, 'target');
+    await placeOrder(household.id, user.uid, cartItems, "target");
     setCart(new Set());
     setPickupMode(false);
-    flash('Order placed: ' + n + (n === 1 ? ' item' : ' items') + ' moved to “Ordered for pickup”');
+    flash(
+      "Order placed: " +
+        n +
+        (n === 1 ? " item" : " items") +
+        " moved to “Ordered for pickup”",
+    );
   }
   const rows = useMemo(
-    () => buildBoard(onList, { store, sortByAisle, zoneOrder: household.zoneOrder }),
+    () =>
+      buildBoard(onList, {
+        store,
+        sortByAisle,
+        zoneOrder: household.zoneOrder,
+      }),
     [onList, store, sortByAisle, household.zoneOrder],
   );
   const blocks = useMemo(() => groupIntoCards(rows), [rows]);
@@ -265,13 +294,15 @@ export function ListScreen({
     return [...counts.entries()]
       .map(
         ([id, n]) =>
-          `${household.members[id]?.name ?? 'Someone'} added ${n} ${n === 1 ? 'thing' : 'things'} today`,
+          `${household.members[id]?.name ?? "Someone"} added ${n} ${n === 1 ? "thing" : "things"} today`,
       )
-      .join(' · ');
+      .join(" · ");
   }, [activity, user.uid, household.members]);
-  const checkedInView = itemsInView(onList, store).filter((i) => i.status === 'checked');
+  const checkedInView = itemsInView(onList, store).filter(
+    (i) => i.status === "checked",
+  );
   const activeTrip =
-    store !== 'all'
+    store !== "all"
       ? trips.find((t) => t.store === store)
       : trips.find((t) => t.participants.includes(user.uid));
   const inMyTrip = trips.some((t) => t.participants.includes(user.uid));
@@ -283,17 +314,21 @@ export function ListScreen({
     const before = wasInTrip.current;
     wasInTrip.current = inMyTrip;
     if (before === true && !inMyTrip) {
-      const saved = readPref('fb.sortBeforeTrip', '', ['on', 'off', ''] as const);
-      if (saved) setSort(saved === 'on');
+      const saved = readPref("fb.sortBeforeTrip", "", [
+        "on",
+        "off",
+        "",
+      ] as const);
+      if (saved) setSort(saved === "on");
       try {
-        localStorage.removeItem('fb.sortBeforeTrip');
+        localStorage.removeItem("fb.sortBeforeTrip");
       } catch {
         /* private mode */
       }
     }
   }, [inMyTrip]);
   const counts = (s: StoreFilter) =>
-    itemsInView(onList, s).filter((i) => i.status === 'open').length;
+    itemsInView(onList, s).filter((i) => i.status === "open").length;
 
   function flash(message: string) {
     setToast(message);
@@ -318,30 +353,37 @@ export function ListScreen({
       catalog,
     });
     if (skipped.length)
-      flash(`${skipped.join(', ')} ${skipped.length === 1 ? 'is' : 'are'} already on the list`);
+      flash(
+        `${skipped.join(", ")} ${skipped.length === 1 ? "is" : "are"} already on the list`,
+      );
     else if (added.length > 1) flash(`Added ${added.length} items`);
-    if (added.length && list === 'grocery') {
+    if (added.length && list === "grocery") {
       // The partner's phone merges quick adds into one notification (see public/push-sw.js).
-      void notify(household.id, 'adds', { items: added.slice(0, 20), count: added.length });
+      void notify(household.id, "adds", {
+        items: added.slice(0, 20),
+        count: added.length,
+      });
     }
   }
 
   async function onStartTrip(mode: TripMode) {
-    const target = store === 'all' ? tripStore : store;
+    const target = store === "all" ? tripStore : store;
     if (!target) return;
     setTripSheet(false);
     setTripStore(null);
     // Show that store's list for the trip.
     if (store !== target) setStore(target);
-    writePref('fb.sortBeforeTrip', sortByAisle ? 'on' : 'off');
+    writePref("fb.sortBeforeTrip", sortByAisle ? "on" : "off");
     setSort(true);
     await startTripAt(target, mode);
   }
 
   async function startTripAt(store: StoreId, mode: TripMode) {
     await startTrip(household.id, user.uid, store, mode);
-    const open = itemsInView(onList, store).filter((i) => i.status === 'open').length;
-    void notify(household.id, 'trip_start', { store, mode, open });
+    const open = itemsInView(onList, store).filter(
+      (i) => i.status === "open",
+    ).length;
+    void notify(household.id, "trip_start", { store, mode, open });
   }
 
   return (
@@ -349,10 +391,10 @@ export function ListScreen({
       <header className="hello">
         <Avatar member={me} size={44} />
         <div className="hello-text">
-          <h1>Hi {me?.name ?? 'there'}</h1>
+          <h1>Hi {me?.name ?? "there"}</h1>
           {partnerNews && <p className="hello-news">{partnerNews}</p>}
         </div>
-        {list === 'grocery' && !activeTrip && (
+        {list === "grocery" && !activeTrip && (
           <button className="btn shop" onClick={() => setTripSheet(true)}>
             Shop
           </button>
@@ -380,7 +422,7 @@ export function ListScreen({
               aria-pressed={store === s}
               onClick={() => setStore(s)}
             >
-              {s === 'all' ? 'All' : storeDef(s).name}
+              {s === "all" ? "All" : storeDef(s).name}
               <span className="n">{counts(s)}</span>
             </button>
           ))}
@@ -388,8 +430,12 @@ export function ListScreen({
         <button
           className="sort-btn"
           aria-pressed={sortByAisle}
-          aria-label={sortByAisle ? 'Sorted by aisle. Sort by when added' : 'Sort by aisle'}
-          title={sortByAisle ? 'Aisle order' : 'Order added'}
+          aria-label={
+            sortByAisle
+              ? "Sorted by aisle. Sort by when added"
+              : "Sort by aisle"
+          }
+          title={sortByAisle ? "Aisle order" : "Order added"}
           onClick={() => setSort(!sortByAisle)}
         >
           <SortIcon />
@@ -398,7 +444,12 @@ export function ListScreen({
 
       {/* iOS only raises the keyboard for a field focused during the tap itself, so the tap
           focuses this hidden field and the add pop-up's field takes over from it. */}
-      <input ref={keyboardProxy} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
+      <input
+        ref={keyboardProxy}
+        className="keyboard-proxy"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
 
       {quick ? (
         <QuickList
@@ -409,7 +460,9 @@ export function ListScreen({
         />
       ) : (
         <div className="board cards" aria-live="polite" onClick={onBoardTap}>
-          {list === 'grocery' && <UsualsRow usuals={usuals} onPick={addUsual} />}
+          {list === "grocery" && (
+            <UsualsRow usuals={usuals} onPick={addUsual} />
+          )}
 
           {showPickup && (
             <div className="pickup-bar">
@@ -423,14 +476,20 @@ export function ListScreen({
                   >
                     Order placed ({cartItems.length})
                   </button>
-                  <button className="btn small ghost" onClick={() => setPickupMode(false)}>
+                  <button
+                    className="btn small ghost"
+                    onClick={() => setPickupMode(false)}
+                  >
                     Done
                   </button>
                 </>
               ) : (
                 <>
                   <span>Ordering for pickup?</span>
-                  <button className="btn small ghost" onClick={() => setPickupMode(true)}>
+                  <button
+                    className="btn small ghost"
+                    onClick={() => setPickupMode(true)}
+                  >
                     Build pickup order
                   </button>
                 </>
@@ -441,24 +500,26 @@ export function ListScreen({
           {blocks.length === 0 && (
             <p className="empty">
               {loading
-                ? 'Loading the list…'
-                : list === 'grocery'
-                  ? store === 'all'
-                    ? 'Nothing on the list. Tap + to add something.'
+                ? "Loading the list…"
+                : list === "grocery"
+                  ? store === "all"
+                    ? "Nothing on the list. Tap + to add something."
                     : `Nothing for ${storeDef(store).name} yet. Tap + to add something.`
                   : `Nothing on ${listName(list, household)} yet. Tap + to add something.`}
             </p>
           )}
 
           {blocks.map((block) => {
-            if (block.kind === 'store')
+            if (block.kind === "store")
               return (
                 <h2 className="store-head" key={block.key}>
                   {block.label}
                 </h2>
               );
             const look = cardLook(block.title);
-            const open = block.rows.filter((r) => r.item.status === 'open').length;
+            const open = block.rows.filter(
+              (r) => r.item.status === "open",
+            ).length;
             return (
               <section className="card list-card" key={block.key}>
                 {block.title && (
@@ -490,7 +551,7 @@ export function ListScreen({
                             household.id,
                             user.uid,
                             orderedInView,
-                            store === 'all'
+                            store === "all"
                               ? (orderedInView[0]?.stores[0] ?? DEFAULT_STORE)
                               : store,
                           )
@@ -499,7 +560,7 @@ export function ListScreen({
                         Picked up
                       </button>
                     ) : (
-                      <span className="card-count">{open || '✓'}</span>
+                      <span className="card-count">{open || "✓"}</span>
                     )}
                   </div>
                 )}
@@ -513,51 +574,58 @@ export function ListScreen({
                     : undefined;
                   return (
                     <div
-                      className={`it marker${item.status === 'checked' ? ' done' : ''}${item.status === 'ordered' ? ' is-ordered' : ''}`}
+                      className={`it marker${item.status === "checked" ? " done" : ""}${item.status === "ordered" ? " is-ordered" : ""}`}
                       key={item.id}
                       style={markerStyle(
-                        (item.checkedBy && household.members[item.checkedBy]?.color) ||
+                        (item.checkedBy &&
+                          household.members[item.checkedBy]?.color) ||
                           author?.color,
                       )}
                     >
                       <button
                         className="ck"
-                        aria-label={`${item.status === 'checked' ? 'Uncheck' : 'Check off'} ${item.name}`}
-                        aria-pressed={item.status === 'checked'}
+                        aria-label={`${item.status === "checked" ? "Uncheck" : "Check off"} ${item.name}`}
+                        aria-pressed={item.status === "checked"}
                         onClick={() =>
                           setChecked(
                             household.id,
                             user.uid,
                             item,
-                            item.status !== 'checked',
-                            store === 'all' ? undefined : store,
+                            item.status !== "checked",
+                            store === "all" ? undefined : store,
                           )
                         }
                         title={checker ? `Checked by ${checker}` : undefined}
                       />
                       <button className="nm" onClick={() => setEditing(item)}>
                         {item.name}
-                        {item.qty > 1 && <span className="qty"> ×{item.qty}</span>}
-                        {item.substitute && item.status !== 'checked' && (
+                        {item.qty > 1 && (
+                          <span className="qty"> ×{item.qty}</span>
+                        )}
+                        {item.substitute && item.status !== "checked" && (
                           <span className="sub">or {item.substitute}</span>
                         )}
                       </button>
                       <span className="meta">
-                        {pickupMode && showPickup && item.status === 'open' && (
+                        {pickupMode && showPickup && item.status === "open" && (
                           <>
                             <a
                               className="find"
                               href={targetSearchUrl(item.name)}
                               target="_blank"
                               rel="noreferrer"
-                              aria-label={'Find ' + item.name + ' on Target.com'}
+                              aria-label={
+                                "Find " + item.name + " on Target.com"
+                              }
                             >
                               Find ↗
                             </a>
                             <button
                               className="cart"
                               aria-pressed={cart.has(item.id)}
-                              aria-label={item.name + ' added to the Target cart'}
+                              aria-label={
+                                item.name + " added to the Target cart"
+                              }
                               onClick={() => {
                                 const next = new Set(cart);
                                 if (next.has(item.id)) next.delete(item.id);
@@ -565,18 +633,24 @@ export function ListScreen({
                                 setCart(next);
                               }}
                             >
-                              {cart.has(item.id) ? '✓ Added' : 'Added?'}
+                              {cart.has(item.id) ? "✓ Added" : "Added?"}
                             </button>
                           </>
                         )}
-                        {store === 'all' && !sortByAisle && (
-                          <span className="mag">{storeDef(item.stores[0]).short}</span>
+                        {store === "all" && !sortByAisle && (
+                          <span className="mag">
+                            {storeDef(item.stores[0]).short}
+                          </span>
                         )}
-                        {aisle && !sortByAisle && <span className="ai">{aisleLabel(aisle)}</span>}
-                        {list !== 'grocery' && (
+                        {aisle && !sortByAisle && (
+                          <span className="ai">{aisleLabel(aisle)}</span>
+                        )}
+                        {list !== "grocery" && (
                           <button
                             className="to-grocery"
-                            onClick={() => moveItem(household.id, user.uid, item, 'grocery')}
+                            onClick={() =>
+                              moveItem(household.id, user.uid, item, "grocery")
+                            }
                             aria-label={`Move ${item.name} to Grocery`}
                             title="Move to Grocery"
                           >
@@ -586,12 +660,14 @@ export function ListScreen({
                         <span
                           className="who"
                           title={author ? `Added by ${author.name}` : undefined}
-                          aria-label={author ? `Added by ${author.name}` : undefined}
+                          aria-label={
+                            author ? `Added by ${author.name}` : undefined
+                          }
                         >
-                          {(author?.name ?? '?').charAt(0).toUpperCase()}
+                          {(author?.name ?? "?").charAt(0).toUpperCase()}
                         </span>
-                        <span className={`pr${line == null ? ' none' : ''}`}>
-                          {line == null ? '–' : formatCents(line)}
+                        <span className={`pr${line == null ? " none" : ""}`}>
+                          {line == null ? "–" : formatCents(line)}
                         </span>
                       </span>
                     </div>
@@ -603,7 +679,10 @@ export function ListScreen({
 
           {checkedInView.length > 0 && (
             <div className="clear-row">
-              <button className="btn link" onClick={() => removeWithUndo(checkedInView)}>
+              <button
+                className="btn link"
+                onClick={() => removeWithUndo(checkedInView)}
+              >
                 Clear checked ({checkedInView.length})
               </button>
             </div>
@@ -613,11 +692,11 @@ export function ListScreen({
 
       {adding && (
         <AddSheet
-          defaultStore={store === 'all' ? DEFAULT_STORE : store}
+          defaultStore={store === "all" ? DEFAULT_STORE : store}
           list={list}
           lists={household.lists}
           onAdd={onAdd}
-          usuals={list === 'grocery' ? usuals : []}
+          usuals={list === "grocery" ? usuals : []}
           onPickUsual={addUsual}
           onClose={() => setAdding(false)}
           onScan={() => {
@@ -636,14 +715,17 @@ export function ListScreen({
           onClose={() => setScanning(false)}
           onName={(name) => {
             setScanning(false);
-            void addEntries([{ name, qty: 1 }], store === 'all' ? DEFAULT_STORE : store);
+            void addEntries(
+              [{ name, qty: 1 }],
+              store === "all" ? DEFAULT_STORE : store,
+            );
           }}
         />
       )}
       {recipeOpen && (
         <RecipeSheet
           items={visibleItems}
-          defaultStore={store === 'all' ? DEFAULT_STORE : store}
+          defaultStore={store === "all" ? DEFAULT_STORE : store}
           onAdd={addEntries}
           onSave={(r, source) =>
             saveRecipe(household.id, user.uid, {
@@ -677,13 +759,13 @@ export function ListScreen({
           item={items.find((i) => i.id === editing.id) ?? editing}
           household={household}
           uid={user.uid}
-          focusStore={store === 'all' ? editing.stores[0] : store}
+          focusStore={store === "all" ? editing.stores[0] : store}
           onRemove={(item) => removeWithUndo([item])}
           onClose={() => setEditing(null)}
         />
       )}
 
-      {tripSheet && store === 'all' && !tripStore && (
+      {tripSheet && store === "all" && !tripStore && (
         <Sheet
           onClose={() => setTripSheet(false)}
           labelledBy="trip-title"
@@ -695,10 +777,15 @@ export function ListScreen({
         >
           <div className="trip-choices">
             {STORES.map((s) => (
-              <button className="choice" key={s.id} onClick={() => setTripStore(s.id)}>
+              <button
+                className="choice"
+                key={s.id}
+                onClick={() => setTripStore(s.id)}
+              >
                 <b>{s.name}</b>
                 <span>
-                  {counts(s.id)} {counts(s.id) === 1 ? 'item' : 'items'} on the list
+                  {counts(s.id)} {counts(s.id) === 1 ? "item" : "items"} on the
+                  list
                 </span>
               </button>
             ))}
@@ -706,7 +793,7 @@ export function ListScreen({
         </Sheet>
       )}
 
-      {tripSheet && (store !== 'all' || tripStore) && (
+      {tripSheet && (store !== "all" || tripStore) && (
         <Sheet
           onClose={() => {
             setTripSheet(false);
@@ -715,19 +802,21 @@ export function ListScreen({
           labelledBy="trip-title"
           title={
             <h2 id="trip-title" className="sheet-title-plain">
-              Start a trip to {storeDef(store === 'all' ? tripStore! : store).name}
+              Start a trip to{" "}
+              {storeDef(store === "all" ? tripStore! : store).name}
             </h2>
           }
         >
           <p className="muted">
-            The list switches to aisle order. Your partner sees the trip and every check-off live.
+            The list switches to aisle order. Your partner sees the trip and
+            every check-off live.
           </p>
           <div className="trip-choices">
-            <button className="choice" onClick={() => onStartTrip('together')}>
+            <button className="choice" onClick={() => onStartTrip("together")}>
               <b>Shopping together</b>
               <span>Both phones check off the same list</span>
             </button>
-            <button className="choice" onClick={() => onStartTrip('solo')}>
+            <button className="choice" onClick={() => onStartTrip("solo")}>
               <b>Shopping solo</b>
               <span>Your partner can add things while you’re there</span>
             </button>
@@ -739,10 +828,20 @@ export function ListScreen({
 }
 
 /** One-tap chips for things you buy regularly that aren't on the list. */
-function UsualsRow({ usuals, onPick }: { usuals: Usual[]; onPick: (u: Usual) => void }) {
+function UsualsRow({
+  usuals,
+  onPick,
+}: {
+  usuals: Usual[];
+  onPick: (u: Usual) => void;
+}) {
   if (!usuals.length) return null;
   return (
-    <div className="usuals" role="group" aria-label="You usually buy: tap to add">
+    <div
+      className="usuals"
+      role="group"
+      aria-label="You usually buy: tap to add"
+    >
       <span className="usuals-label">You usually buy</span>
       <div className="usuals-row">
         {usuals.map((u) => (
@@ -751,8 +850,13 @@ function UsualsRow({ usuals, onPick }: { usuals: Usual[]; onPick: (u: Usual) => 
             key={u.key}
             className="usual"
             onClick={() => onPick(u)}
-            aria-label={'Add ' + u.name}
-            title={'Last added ' + u.daysSince + (u.daysSince === 1 ? ' day' : ' days') + ' ago'}
+            aria-label={"Add " + u.name}
+            title={
+              "Last added " +
+              u.daysSince +
+              (u.daysSince === 1 ? " day" : " days") +
+              " ago"
+            }
           >
             <span aria-hidden="true">+</span> {u.name}
           </button>
@@ -776,7 +880,7 @@ function AddSheet({
 }: {
   defaultStore: StoreId;
   list: ListId;
-  lists: Household['lists'];
+  lists: Household["lists"];
   onAdd: (text: string, store: StoreId) => Promise<void>;
   usuals: Usual[];
   onPickUsual: (u: Usual) => void;
@@ -784,7 +888,7 @@ function AddSheet({
   onScan: () => void;
   onRecipe: () => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const [target, setTarget] = useState<StoreId>(defaultStore);
   const input = useRef<HTMLInputElement>(null);
 
@@ -820,7 +924,9 @@ function AddSheet({
           className="sheet-name"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={list === 'grocery' ? 'eggs, 2 milk, bread' : 'something nice'}
+          placeholder={
+            list === "grocery" ? "eggs, 2 milk, bread" : "something nice"
+          }
           autoComplete="off"
           enterKeyHint="done"
           aria-describedby="add-sheet-hint"

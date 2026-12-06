@@ -5,13 +5,13 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut as fbSignOut,
-} from 'firebase/auth';
-import { auth, googleProvider, usingEmulators } from './firebase';
+} from "firebase/auth";
+import { auth, googleProvider, usingEmulators } from "./firebase";
 
 /** True when running from the home screen (installed PWA) rather than a browser tab. */
 export function isStandalone(): boolean {
   return (
-    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
 }
@@ -20,7 +20,7 @@ export function isStandalone(): boolean {
 export function isIOS(): boolean {
   return (
     /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+    (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1)
   );
 }
 
@@ -43,13 +43,17 @@ export async function signInWithGoogle(): Promise<void> {
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
+      code === "auth/popup-blocked" ||
+      code === "auth/operation-not-supported-in-this-environment"
     ) {
       await signInWithRedirect(auth, googleProvider);
       return;
     }
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+    if (
+      code === "auth/popup-closed-by-user" ||
+      code === "auth/cancelled-popup-request"
+    )
+      return;
     throw e;
   }
 }
@@ -67,9 +71,13 @@ export function signOut(): Promise<void> {
  * Local-emulator-only sign-in with a fake Google account. The auth emulator accepts unsigned
  * test credentials, so this works offline and without Google's sign-in scripts.
  */
-export async function signInAsTestUser(email: string, name: string): Promise<void> {
-  if (!usingEmulators) throw new Error('Test sign-in only works with the local emulators.');
-  const sub = email.toLowerCase().replace(/[^a-z0-9]/g, '');
+export async function signInAsTestUser(
+  email: string,
+  name: string,
+): Promise<void> {
+  if (!usingEmulators)
+    throw new Error("Test sign-in only works with the local emulators.");
+  const sub = email.toLowerCase().replace(/[^a-z0-9]/g, "");
   const credential = GoogleAuthProvider.credential(
     JSON.stringify({ sub, email, name, email_verified: true }),
   );

@@ -8,19 +8,22 @@ import {
   query,
   where,
   type DocumentData,
-} from 'firebase/firestore';
-import { useEffect, useState } from 'react';
-import { db } from '../firebase';
-import type { Meal, Recipe, RecipeIngredient } from '../types';
-import { ms } from './convert';
+} from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { db } from "../firebase";
+import type { Meal, Recipe, RecipeIngredient } from "../types";
+import { ms } from "./convert";
 
-const recipes = (hid: string) => collection(db, 'households', hid, 'recipes');
-const meals = (hid: string) => collection(db, 'households', hid, 'meals');
+const recipes = (hid: string) => collection(db, "households", hid, "recipes");
+const meals = (hid: string) => collection(db, "households", hid, "meals");
 
 function toIngredient(d: DocumentData): RecipeIngredient {
   return {
-    name: String(d?.name ?? '').slice(0, 120),
-    qty: typeof d?.qty === 'number' && d.qty >= 1 ? Math.min(99, Math.round(d.qty)) : 1,
+    name: String(d?.name ?? "").slice(0, 120),
+    qty:
+      typeof d?.qty === "number" && d.qty >= 1
+        ? Math.min(99, Math.round(d.qty))
+        : 1,
     staple: d?.staple === true,
   };
 }
@@ -30,19 +33,19 @@ export function useRecipes(hid: string): Recipe[] | null {
   useEffect(
     () =>
       onSnapshot(
-        query(recipes(hid), orderBy('title')),
+        query(recipes(hid), orderBy("title")),
         (snap) =>
           setList(
             snap.docs.map((d) => {
-              const v = d.data({ serverTimestamps: 'estimate' });
+              const v = d.data({ serverTimestamps: "estimate" });
               return {
                 id: d.id,
-                title: String(v.title ?? 'Recipe'),
-                source: String(v.source ?? ''),
+                title: String(v.title ?? "Recipe"),
+                source: String(v.source ?? ""),
                 ingredients: (Array.isArray(v.ingredients) ? v.ingredients : [])
                   .map(toIngredient)
                   .filter((i: RecipeIngredient) => i.name),
-                createdBy: String(v.createdBy ?? ''),
+                createdBy: String(v.createdBy ?? ""),
                 createdAt: ms(v.createdAt),
               };
             }),
@@ -60,17 +63,22 @@ export function useMeals(hid: string, from: string, to: string): Meal[] {
   useEffect(
     () =>
       onSnapshot(
-        query(meals(hid), where('date', '>=', from), where('date', '<=', to), orderBy('date')),
+        query(
+          meals(hid),
+          where("date", ">=", from),
+          where("date", "<=", to),
+          orderBy("date"),
+        ),
         (snap) =>
           setList(
             snap.docs.map((d) => {
-              const v = d.data({ serverTimestamps: 'estimate' });
+              const v = d.data({ serverTimestamps: "estimate" });
               return {
                 id: d.id,
-                date: String(v.date ?? ''),
-                title: String(v.title ?? ''),
-                recipeId: typeof v.recipeId === 'string' ? v.recipeId : null,
-                by: String(v.by ?? ''),
+                date: String(v.date ?? ""),
+                title: String(v.title ?? ""),
+                recipeId: typeof v.recipeId === "string" ? v.recipeId : null,
+                by: String(v.by ?? ""),
                 createdAt: ms(v.createdAt),
               };
             }),
@@ -88,7 +96,7 @@ export async function saveRecipe(
   recipe: { title: string; source: string; ingredients: RecipeIngredient[] },
 ): Promise<string> {
   const ref = await addDoc(recipes(hid), {
-    title: recipe.title.trim().slice(0, 120) || 'Recipe',
+    title: recipe.title.trim().slice(0, 120) || "Recipe",
     source: recipe.source.slice(0, 500),
     ingredients: recipe.ingredients.slice(0, 60).map((i) => ({
       name: i.name.slice(0, 120),

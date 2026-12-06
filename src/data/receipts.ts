@@ -7,17 +7,17 @@ import {
   serverTimestamp,
   updateDoc,
   writeBatch,
-} from 'firebase/firestore';
-import { db } from '../firebase';
-import { formatCents } from '../lib/money';
-import { aliasKey, unitCents, type ReceiptDraft } from '../lib/receipts';
-import { isStoreId } from '../lib/stores';
-import type { Household, Item, Receipt } from '../types';
+} from "firebase/firestore";
+import { db } from "../firebase";
+import { formatCents } from "../lib/money";
+import { aliasKey, unitCents, type ReceiptDraft } from "../lib/receipts";
+import { isStoreId } from "../lib/stores";
+import type { Household, Item, Receipt } from "../types";
 
-const receipts = (hid: string) => collection(db, 'households', hid, 'receipts');
-const aliases = (hid: string) => collection(db, 'households', hid, 'aliases');
-const items = (hid: string) => collection(db, 'households', hid, 'items');
-const activity = (hid: string) => collection(db, 'households', hid, 'activity');
+const receipts = (hid: string) => collection(db, "households", hid, "receipts");
+const aliases = (hid: string) => collection(db, "households", hid, "aliases");
+const items = (hid: string) => collection(db, "households", hid, "items");
+const activity = (hid: string) => collection(db, "households", hid, "activity");
 
 export interface SaveResult {
   priced: number;
@@ -54,29 +54,33 @@ export async function saveReceipt(
   });
 
   // The last line wins when one item shows up twice on a receipt.
-  const matched = new Map<string, ReceiptDraft['lines'][number]>();
-  for (const l of draft.lines) if (l.itemId && byId.has(l.itemId)) matched.set(l.itemId, l);
+  const matched = new Map<string, ReceiptDraft["lines"][number]>();
+  for (const l of draft.lines)
+    if (l.itemId && byId.has(l.itemId)) matched.set(l.itemId, l);
 
   let priced = 0;
   let checked = 0;
   const store = draft.store;
   for (const [id, line] of matched) {
     const item = byId.get(id)!;
-    const update: Record<string, unknown> = { updatedBy: uid, updatedAt: serverTimestamp() };
+    const update: Record<string, unknown> = {
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    };
     if (isStoreId(store)) {
       const existing = item.storeInfo[store]?.price;
       if (!existing || existing.at <= draft.purchasedAt) {
         update[`storeInfo.${store}.price`] = {
           cents: unitCents(line),
-          kind: 'paid',
+          kind: "paid",
           at: draft.purchasedAt,
         };
         priced += 1;
       }
       if (!item.stores.includes(store)) update.stores = arrayUnion(store);
     }
-    if (checkOff && item.status !== 'checked') {
-      update.status = 'checked';
+    if (checkOff && item.status !== "checked") {
+      update.status = "checked";
       update.checkedBy = uid;
       checked += 1;
     }
@@ -95,7 +99,7 @@ export async function saveReceipt(
   const names = [...matched.keys()].map((id) => byId.get(id)!.name);
   batch.set(doc(activity(hid)), {
     actorId: uid,
-    type: 'receipt',
+    type: "receipt",
     itemIds: [...matched.keys()].slice(0, 50),
     itemNames: names.slice(0, 50),
     batchId: crypto.randomUUID().slice(0, 8),
@@ -108,15 +112,24 @@ export async function saveReceipt(
   return { priced, checked };
 }
 
-export async function setReceiptPaidBy(hid: string, receipt: Receipt, paidBy: string) {
+export async function setReceiptPaidBy(
+  hid: string,
+  receipt: Receipt,
+  paidBy: string,
+) {
   await updateDoc(doc(receipts(hid), receipt.id), { paidBy });
 }
 
 /** Moves many receipts to one payer, in batches of 400 (Firestore allows 500 writes per batch). */
-export async function setPaidByForAll(hid: string, list: Receipt[], paidBy: string) {
+export async function setPaidByForAll(
+  hid: string,
+  list: Receipt[],
+  paidBy: string,
+) {
   for (let i = 0; i < list.length; i += 400) {
     const batch = writeBatch(db);
-    for (const r of list.slice(i, i + 400)) batch.update(doc(receipts(hid), r.id), { paidBy });
+    for (const r of list.slice(i, i + 400))
+      batch.update(doc(receipts(hid), r.id), { paidBy });
     await batch.commit();
   }
 }
@@ -124,11 +137,15 @@ export async function setPaidByForAll(hid: string, list: Receipt[], paidBy: stri
 /** Applies small field changes (payer, payments) to saved receipts, 400 per batch. */
 export async function updateReceipts(
   hid: string,
-  updates: { id: string; patch: Partial<Pick<Receipt, 'paidBy' | 'payments'>> }[],
+  updates: {
+    id: string;
+    patch: Partial<Pick<Receipt, "paidBy" | "payments">>;
+  }[],
 ) {
   for (let i = 0; i < updates.length; i += 400) {
     const batch = writeBatch(db);
-    for (const u of updates.slice(i, i + 400)) batch.update(doc(receipts(hid), u.id), u.patch);
+    for (const u of updates.slice(i, i + 400))
+      batch.update(doc(receipts(hid), u.id), u.patch);
     await batch.commit();
   }
 }
@@ -139,7 +156,7 @@ export async function deleteReceipt(hid: string, receipt: Receipt) {
 }
 
 export async function setBudget(household: Household, cents: number | null) {
-  await updateDoc(doc(db, 'households', household.id), {
+  await updateDoc(doc(db, "households", household.id), {
     budgetCents: cents && cents > 0 ? cents : deleteField(),
   });
 }

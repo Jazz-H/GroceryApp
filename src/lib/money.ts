@@ -1,14 +1,14 @@
-import type { Item, StoreId } from '../types';
-import { itemsInView, viewStore } from './aisles';
+import type { Item, StoreId } from "../types";
+import { itemsInView, viewStore } from "./aisles";
 
 export function formatCents(cents: number): string {
-  const sign = cents < 0 ? '-' : '';
+  const sign = cents < 0 ? "-" : "";
   return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
 }
 
 /** "3.99", "$3.99", " 4 " → cents. Empty or invalid → null. */
 export function parsePrice(input: string): number | null {
-  const cleaned = input.trim().replace(/^\$/, '').replace(/,/g, '');
+  const cleaned = input.trim().replace(/^\$/, "").replace(/,/g, "");
   if (!cleaned || !/^\d+(\.\d{0,2})?$/.test(cleaned)) return null;
   return Math.round(Number(cleaned) * 100);
 }
@@ -26,8 +26,8 @@ export interface Estimate {
 }
 
 /** Estimated total for open items in the current view. */
-export function estimate(items: Item[], store: StoreId | 'all'): Estimate {
-  const open = itemsInView(items, store).filter((i) => i.status === 'open');
+export function estimate(items: Item[], store: StoreId | "all"): Estimate {
+  const open = itemsInView(items, store).filter((i) => i.status === "open");
   let cents = 0;
   let missing = 0;
   for (const item of open) {

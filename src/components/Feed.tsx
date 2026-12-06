@@ -1,9 +1,15 @@
-import { useMemo } from 'react';
-import { describe, groupFeed, timeAgo } from '../lib/activity';
-import type { ActivityEvent, Household } from '../types';
-import { Avatar, markerStyle } from './ui';
+import { useMemo } from "react";
+import { describe, groupFeed, timeAgo } from "../lib/activity";
+import type { ActivityEvent, Household } from "../types";
+import { Avatar, markerStyle } from "./ui";
 
-export function Feed({ household, events }: { household: Household; events: ActivityEvent[] }) {
+export function Feed({
+  household,
+  events,
+}: {
+  household: Household;
+  events: ActivityEvent[];
+}) {
   const groups = useMemo(() => groupFeed(events), [events]);
   return (
     <section className="feed">
@@ -21,7 +27,10 @@ export function Feed({ household, events }: { household: Household; events: Acti
               <div className="ev-body">
                 <div className="ev-line">
                   <b>{describe(g, member)}</b>
-                  <time className="when" dateTime={new Date(g.at).toISOString()}>
+                  <time
+                    className="when"
+                    dateTime={new Date(g.at).toISOString()}
+                  >
                     {timeAgo(g.at)}
                   </time>
                 </div>

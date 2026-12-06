@@ -5,7 +5,7 @@ name: Verify deploy key
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/verify-deploy-key.yml']
+    paths: [".github/workflows/verify-deploy-key.yml"]
 
 permissions:
   contents: read

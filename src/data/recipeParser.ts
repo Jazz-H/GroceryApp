@@ -1,7 +1,7 @@
-import { app, auth, usingEmulators } from '../firebase';
+import { app, auth, usingEmulators } from "../firebase";
 
-const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.6-flash';
-const RELAY_URL = (import.meta.env.VITE_PUSH_URL ?? '').replace(/\/$/, '');
+const MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.6-flash";
+const RELAY_URL = (import.meta.env.VITE_PUSH_URL ?? "").replace(/\/$/, "");
 
 const PROMPT = `You are turning ONE recipe (text, ingredient lines, or photos of a recipe card,
 cookbook page or screenshot) into a grocery list. Return JSON only.
@@ -31,27 +31,35 @@ export class RecipeError extends Error {}
 
 /** A link → the page's recipe data or text, read by the relay (browsers can't fetch other sites). */
 async function readLink(url: string): Promise<string> {
-  if (!RELAY_URL) throw new RecipeError('Reading links needs the notification relay set up.');
+  if (!RELAY_URL)
+    throw new RecipeError("Reading links needs the notification relay set up.");
   const token = await auth.currentUser?.getIdToken();
-  if (!token) throw new RecipeError('Sign in first.');
+  if (!token) throw new RecipeError("Sign in first.");
   const res = await fetch(`${RELAY_URL}/recipe`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ url }),
   }).catch(() => null);
-  if (!res) throw new RecipeError('Couldn’t reach the page. Check your connection.');
+  if (!res)
+    throw new RecipeError("Couldn’t reach the page. Check your connection.");
   const body = (await res.json().catch(() => ({}))) as {
     title?: string;
     ingredients?: string[];
     text?: string;
     error?: string;
   };
-  if (!res.ok) throw new RecipeError(body.error ?? `Couldn’t read that link (${res.status}).`);
+  if (!res.ok)
+    throw new RecipeError(
+      body.error ?? `Couldn’t read that link (${res.status}).`,
+    );
   if (body.ingredients?.length)
-    return `Recipe: ${body.title ?? ''}\nIngredients:\n${body.ingredients.join('\n')}`;
-  if (body.text) return `Page: ${body.title ?? ''}\n${body.text}`;
+    return `Recipe: ${body.title ?? ""}\nIngredients:\n${body.ingredients.join("\n")}`;
+  if (body.text) return `Page: ${body.title ?? ""}\n${body.text}`;
   throw new RecipeError(
-    'That page didn’t have a recipe I could read. Try pasting the ingredients.',
+    "That page didn’t have a recipe I could read. Try pasting the ingredients.",
   );
 }
 
@@ -64,18 +72,20 @@ export async function parseRecipe(input: {
   text?: string;
   images?: string[];
 }): Promise<ParsedRecipe> {
-  const raw = input.text?.trim() ?? '';
+  const raw = input.text?.trim() ?? "";
   const images = input.images ?? [];
-  if (!raw && !images.length) throw new RecipeError('Paste a recipe or a link, or add a photo.');
+  if (!raw && !images.length)
+    throw new RecipeError("Paste a recipe or a link, or add a photo.");
   const text = raw && isLink(raw) ? await readLink(raw) : raw;
   if (usingEmulators) return sampleRecipe(text);
 
-  const { getAI, getGenerativeModel, GoogleAIBackend, Schema } = await import('firebase/ai');
+  const { getAI, getGenerativeModel, GoogleAIBackend, Schema } =
+    await import("firebase/ai");
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const model = getGenerativeModel(ai, {
     model: MODEL,
     generationConfig: {
-      responseMimeType: 'application/json',
+      responseMimeType: "application/json",
       temperature: 0,
       responseSchema: Schema.object({
         properties: {
@@ -98,14 +108,16 @@ export async function parseRecipe(input: {
     const result = await model.generateContent([
       PROMPT,
       ...(text ? [text.slice(0, 30_000)] : []),
-      ...images.map((data) => ({ inlineData: { data, mimeType: 'image/jpeg' } })),
+      ...images.map((data) => ({
+        inlineData: { data, mimeType: "image/jpeg" },
+      })),
     ]);
     out = result.response.text();
   } catch (e) {
-    const msg = (e as Error).message ?? '';
+    const msg = (e as Error).message ?? "";
     throw new RecipeError(
       /quota|429/i.test(msg)
-        ? 'Gemini’s free daily limit is used up. Try again later.'
+        ? "Gemini’s free daily limit is used up. Try again later."
         : `Couldn’t read the recipe: ${msg}`,
     );
   }
@@ -114,14 +126,17 @@ export async function parseRecipe(input: {
 
 /** Validates the model's answer: trimmed names, sane quantities, duplicates merged. */
 export function cleanRecipe(raw: unknown): ParsedRecipe {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
   const list = Array.isArray(r.ingredients) ? r.ingredients : [];
   const byName = new Map<string, RecipeIngredient>();
   for (const i of list.slice(0, 80)) {
-    const o = (i && typeof i === 'object' ? i : {}) as Record<string, unknown>;
-    const name = String(o.name ?? '')
-      .replace(/,/g, ' ')
-      .replace(/\s+/g, ' ')
+    const o = (i && typeof i === "object" ? i : {}) as Record<string, unknown>;
+    const name = String(o.name ?? "")
+      .replace(/,/g, " ")
+      .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80);
     if (!name) continue;
@@ -132,7 +147,7 @@ export function cleanRecipe(raw: unknown): ParsedRecipe {
     else byName.set(key, { name, qty, staple: o.staple === true });
   }
   return {
-    title: String(r.title ?? '')
+    title: String(r.title ?? "")
       .trim()
       .slice(0, 120),
     ingredients: [...byName.values()],
@@ -141,12 +156,14 @@ export function cleanRecipe(raw: unknown): ParsedRecipe {
 
 function sampleRecipe(text: string): ParsedRecipe {
   return cleanRecipe({
-    title: text.startsWith('Recipe:') ? text.split('\n')[0].slice(8) : 'Sample tacos',
+    title: text.startsWith("Recipe:")
+      ? text.split("\n")[0].slice(8)
+      : "Sample tacos",
     ingredients: [
-      { name: 'Ground beef', qty: 1, staple: false },
-      { name: 'Taco shells', qty: 1, staple: false },
-      { name: 'Shredded cheddar', qty: 1, staple: false },
-      { name: 'Salt', qty: 1, staple: true },
+      { name: "Ground beef", qty: 1, staple: false },
+      { name: "Taco shells", qty: 1, staple: false },
+      { name: "Shredded cheddar", qty: 1, staple: false },
+      { name: "Salt", qty: 1, staple: true },
     ],
   });
 }

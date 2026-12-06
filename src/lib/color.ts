@@ -1,13 +1,17 @@
 /** Marker color helpers. Pastels are stored as-is and shown raw in dark mode; light mode gets a deeper ink. */
 
 function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '');
+  const h = hex.replace("#", "");
   const full = h.length === 3 ? h.replace(/./g, (c) => c + c) : h;
   const n = parseInt(full, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function rgbToHsl([r, g, b]: [number, number, number]): [number, number, number] {
+function rgbToHsl([r, g, b]: [number, number, number]): [
+  number,
+  number,
+  number,
+] {
   const [rn, gn, bn] = [r / 255, g / 255, b / 255];
   const max = Math.max(rn, gn, bn);
   const min = Math.min(rn, gn, bn);
@@ -31,7 +35,7 @@ function hslToHex(h: number, s: number, l: number): string {
     const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
     return Math.round(c * 255)
       .toString(16)
-      .padStart(2, '0');
+      .padStart(2, "0");
   };
   return `#${f(0)}${f(8)}${f(4)}`;
 }
@@ -55,17 +59,17 @@ export function contrast(a: string, b: string): number {
  * (3:1 against white, the bar for large text). Already-dark colors come back unchanged.
  */
 export function inkFor(hex: string): string {
-  if (contrast(hex, '#ffffff') >= 3) return hex;
+  if (contrast(hex, "#ffffff") >= 3) return hex;
   const [h, s0, l0] = rgbToHsl(hexToRgb(hex));
   const s = Math.max(s0, 0.55); // keep pastels from turning gray as they darken
   for (let l = Math.min(l0, 0.6); l > 0.1; l -= 0.01) {
     const candidate = hslToHex(h, s, l);
-    if (contrast(candidate, '#ffffff') >= 3.2) return candidate;
+    if (contrast(candidate, "#ffffff") >= 3.2) return candidate;
   }
   return hslToHex(h, s, 0.3);
 }
 
 /** Text color to put on top of a marker color (avatars). */
 export function textOn(hex: string): string {
-  return luminance(hex) > 0.4 ? '#12304f' : '#ffffff';
+  return luminance(hex) > 0.4 ? "#12304f" : "#ffffff";
 }

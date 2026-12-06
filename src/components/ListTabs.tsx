@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { addList, removeList, renameList } from '../data/household';
-import { deleteItems } from '../data/items';
-import { cleanListName, MAX_LISTS } from '../lib/lists';
-import type { Household, Item, ListId } from '../types';
-import { Sheet } from './ui';
+import { useEffect, useRef, useState } from "react";
+import { addList, removeList, renameList } from "../data/household";
+import { deleteItems } from "../data/items";
+import { cleanListName, MAX_LISTS } from "../lib/lists";
+import type { Household, Item, ListId } from "../types";
+import { Sheet } from "./ui";
 
 /**
  * The list tabs: Grocery · Quick add · Nice-to-have · the household's own lists · +.
@@ -27,16 +27,16 @@ export function ListTabs({
 }) {
   const custom = household.lists ?? [];
   const current = custom.find((l) => l.id === list);
-  const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
+  const [naming, setNaming] = useState<"new" | "rename" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const onIt = current ? items.filter((i) => i.list === current.id) : [];
   // Keep the selected tab in view when the row scrolls (many lists, or a long name).
   const row = useRef<HTMLDivElement>(null);
-  const names = custom.map((l) => l.name).join('|');
+  const names = custom.map((l) => l.name).join("|");
   useEffect(() => {
     row.current
       ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [list, quick, names]);
 
   return (
@@ -44,18 +44,22 @@ export function ListTabs({
       <div className="seg list-tabs" role="tablist" aria-label="List" ref={row}>
         <button
           role="tab"
-          aria-selected={!quick && list === 'grocery'}
-          onClick={() => onPick('grocery', false)}
+          aria-selected={!quick && list === "grocery"}
+          onClick={() => onPick("grocery", false)}
         >
           Grocery
         </button>
-        <button role="tab" aria-selected={quick} onClick={() => onPick('grocery', true)}>
+        <button
+          role="tab"
+          aria-selected={quick}
+          onClick={() => onPick("grocery", true)}
+        >
           Quick add
         </button>
         <button
           role="tab"
-          aria-selected={!quick && list === 'nice'}
-          onClick={() => onPick('nice', false)}
+          aria-selected={!quick && list === "nice"}
+          onClick={() => onPick("nice", false)}
         >
           Nice-to-have
         </button>
@@ -74,7 +78,7 @@ export function ListTabs({
             className="list-new"
             aria-label="New list"
             title="New list"
-            onClick={() => setNaming('new')}
+            onClick={() => setNaming("new")}
           >
             +
           </button>
@@ -88,11 +92,14 @@ export function ListTabs({
               <span className="muted list-confirm">
                 Delete {current.name}
                 {onIt.length
-                  ? ` and its ${onIt.length} ${onIt.length === 1 ? 'item' : 'items'}`
-                  : ''}
+                  ? ` and its ${onIt.length} ${onIt.length === 1 ? "item" : "items"}`
+                  : ""}
                 ?
               </span>
-              <button className="btn ghost small" onClick={() => setConfirmDelete(false)}>
+              <button
+                className="btn ghost small"
+                onClick={() => setConfirmDelete(false)}
+              >
                 Keep
               </button>
               <button
@@ -101,7 +108,7 @@ export function ListTabs({
                   setConfirmDelete(false);
                   await deleteItems(household.id, uid, onIt);
                   await removeList(household, current.id);
-                  onPick('grocery', false);
+                  onPick("grocery", false);
                 }}
               >
                 Delete
@@ -109,10 +116,13 @@ export function ListTabs({
             </>
           ) : (
             <>
-              <button className="btn link" onClick={() => setNaming('rename')}>
+              <button className="btn link" onClick={() => setNaming("rename")}>
                 Rename
               </button>
-              <button className="btn link danger-text" onClick={() => setConfirmDelete(true)}>
+              <button
+                className="btn link danger-text"
+                onClick={() => setConfirmDelete(true)}
+              >
                 Delete list…
               </button>
             </>
@@ -123,11 +133,12 @@ export function ListTabs({
       {naming && (
         <NameSheet
           household={household}
-          initial={naming === 'rename' ? (current?.name ?? '') : ''}
-          except={naming === 'rename' ? current?.id : undefined}
+          initial={naming === "rename" ? (current?.name ?? "") : ""}
+          except={naming === "rename" ? current?.id : undefined}
           onClose={() => setNaming(null)}
           onSave={async (name) => {
-            if (naming === 'rename' && current) await renameList(household, current.id, name);
+            if (naming === "rename" && current)
+              await renameList(household, current.id, name);
             else onPick(await addList(household, name), false);
             setNaming(null);
           }}
@@ -159,7 +170,7 @@ function NameSheet({
       labelledBy="list-name-title"
       title={
         <h2 id="list-name-title" className="sheet-title-plain">
-          {except ? 'Rename list' : 'New list'}
+          {except ? "Rename list" : "New list"}
         </h2>
       }
     >
@@ -170,13 +181,15 @@ function NameSheet({
           const clean = cleanListName(name, household, except);
           if (!clean)
             return setError(
-              name.trim() ? 'You already have a list with that name.' : 'Give the list a name.',
+              name.trim()
+                ? "You already have a list with that name."
+                : "Give the list a name.",
             );
           setBusy(true);
           try {
             await onSave(clean);
           } catch {
-            setError('Couldn’t save it. Check your connection and try again.');
+            setError("Couldn’t save it. Check your connection and try again.");
             setBusy(false);
           }
         }}
@@ -196,7 +209,7 @@ function NameSheet({
             setError(null);
           }}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'list-name-error' : undefined}
+          aria-describedby={error ? "list-name-error" : undefined}
         />
         {error && (
           <p className="error" id="list-name-error" role="alert">
@@ -209,7 +222,7 @@ function NameSheet({
             Cancel
           </button>
           <button className="btn primary" disabled={busy}>
-            {except ? 'Save' : 'Create'}
+            {except ? "Save" : "Create"}
           </button>
         </div>
       </form>

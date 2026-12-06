@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react';
-import { addItems } from '../data/items';
-import { addMeal, deleteRecipe, removeMeal, saveRecipe, useMeals, useRecipes } from '../data/meals';
+import { useMemo, useState } from "react";
+import { addItems } from "../data/items";
+import {
+  addMeal,
+  deleteRecipe,
+  removeMeal,
+  saveRecipe,
+  useMeals,
+  useRecipes,
+} from "../data/meals";
 import {
   dayKey,
   dayLabel,
@@ -8,16 +15,23 @@ import {
   weekDays,
   weekLabel,
   type ShoppingLine,
-} from '../lib/meals';
-import { shiftWeek, weekStart } from '../lib/receipts';
-import { DEFAULT_STORE, STORES } from '../lib/stores';
-import { normalizeName } from '../lib/text';
-import { notify } from '../push';
-import type { CatalogEntry, Household, Item, Meal, Recipe, StoreId } from '../types';
-import { CloseIcon } from './icons';
-import { RecipeSheet } from './RecipeSheet';
-import { Sheet } from './ui';
-import { Checkbox } from './ui/checkbox';
+} from "../lib/meals";
+import { shiftWeek, weekStart } from "../lib/receipts";
+import { DEFAULT_STORE, STORES } from "../lib/stores";
+import { normalizeName } from "../lib/text";
+import { notify } from "../push";
+import type {
+  CatalogEntry,
+  Household,
+  Item,
+  Meal,
+  Recipe,
+  StoreId,
+} from "../types";
+import { CloseIcon } from "./icons";
+import { RecipeSheet } from "./RecipeSheet";
+import { Sheet } from "./ui";
+import { Checkbox } from "./ui/checkbox";
 
 /** The Meals tab: this week's plan, "Shop for this week", and the recipe box. */
 export function Meals({
@@ -46,7 +60,9 @@ export function Meals({
     setToast(msg);
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3500);
   };
-  const withRecipe = meals.filter((m) => m.recipeId && recipes.some((r) => r.id === m.recipeId));
+  const withRecipe = meals.filter(
+    (m) => m.recipeId && recipes.some((r) => r.id === m.recipeId),
+  );
 
   return (
     <section className="meals">
@@ -60,7 +76,9 @@ export function Meals({
         >
           ‹
         </button>
-        <span>{start === weekStart(Date.now()) ? 'This week' : weekLabel(days)}</span>
+        <span>
+          {start === weekStart(Date.now()) ? "This week" : weekLabel(days)}
+        </span>
         <button
           className="btn small ghost"
           onClick={() => setStart(shiftWeek(start, 1))}
@@ -75,7 +93,7 @@ export function Meals({
           {days.map((d) => {
             const planned = meals.filter((m) => m.date === d);
             return (
-              <li key={d} className={d === today ? 'today' : undefined}>
+              <li key={d} className={d === today ? "today" : undefined}>
                 <span className="meal-day">{dayLabel(d)}</span>
                 <span className="meal-chips">
                   {planned.map((m) => (
@@ -104,11 +122,12 @@ export function Meals({
           disabled={!withRecipe.length}
           onClick={() => setShopping(true)}
         >
-          Shop for {start === weekStart(Date.now()) ? 'this week' : 'that week'}
+          Shop for {start === weekStart(Date.now()) ? "this week" : "that week"}
         </button>
         {!withRecipe.length && (
           <p className="hint">
-            Plan a saved recipe on a day, then add everything it needs in one go.
+            Plan a saved recipe on a day, then add everything it needs in one
+            go.
           </p>
         )}
       </div>
@@ -116,7 +135,9 @@ export function Meals({
       <div className="card">
         <h2>Recipe box</h2>
         {recipesState && recipes.length === 0 && (
-          <p className="muted">No recipes yet. Add one from a link, a photo or pasted text.</p>
+          <p className="muted">
+            No recipes yet. Add one from a link, a photo or pasted text.
+          </p>
         )}
         <ul className="recipe-box">
           {recipes.map((r) => (
@@ -124,7 +145,8 @@ export function Meals({
               <button onClick={() => setOpenRecipe(r)}>
                 <b>{r.title}</b>
                 <span className="hint">
-                  {r.ingredients.length} ingredient{r.ingredients.length === 1 ? '' : 's'}
+                  {r.ingredients.length} ingredient
+                  {r.ingredients.length === 1 ? "" : "s"}
                 </span>
               </button>
             </li>
@@ -143,7 +165,11 @@ export function Meals({
           recipes={recipes}
           onClose={() => setPlanFor(null)}
           onPlan={async (title, recipeId) => {
-            await addMeal(household.id, uid, { date: planFor, title, recipeId });
+            await addMeal(household.id, uid, {
+              date: planFor,
+              title,
+              recipeId,
+            });
             setPlanFor(null);
           }}
         />
@@ -179,7 +205,7 @@ export function Meals({
               source,
               ingredients: r.ingredients,
             });
-            flash(`Saved ${r.title || 'the recipe'} to the recipe box.`);
+            flash(`Saved ${r.title || "the recipe"} to the recipe box.`);
           }}
           onAdd={async () => {}}
           onClose={() => setNewRecipe(false)}
@@ -192,25 +218,28 @@ export function Meals({
             recipes,
             new Set(
               items
-                .filter((i) => i.list === 'grocery' && i.status !== 'checked')
+                .filter((i) => i.list === "grocery" && i.status !== "checked")
                 .map((i) => i.normalizedName || normalizeName(i.name)),
             ),
           )}
           onClose={() => setShopping(false)}
           onAdd={async (entries, store) => {
             const { added } = await addItems(household.id, uid, entries, {
-              list: 'grocery',
+              list: "grocery",
               store,
               existing: items,
               catalog,
             });
             if (added.length)
-              void notify(household.id, 'adds', { items: added.slice(0, 20), count: added.length });
+              void notify(household.id, "adds", {
+                items: added.slice(0, 20),
+                count: added.length,
+              });
             setShopping(false);
             flash(
               added.length
-                ? `Added ${added.length} ${added.length === 1 ? 'item' : 'items'} to Grocery.`
-                : 'Everything was already on the list.',
+                ? `Added ${added.length} ${added.length === 1 ? "item" : "items"} to Grocery.`
+                : "Everything was already on the list.",
             );
           }}
         />
@@ -237,7 +266,7 @@ function MealChip({
   onRemove: () => void;
 }) {
   return (
-    <span className={`meal-chip${recipe ? ' has-recipe' : ''}`}>
+    <span className={`meal-chip${recipe ? " has-recipe" : ""}`}>
       {recipe ? (
         <button className="meal-title" onClick={() => onOpen(recipe)}>
           {meal.title}
@@ -245,7 +274,11 @@ function MealChip({
       ) : (
         <span className="meal-title">{meal.title}</span>
       )}
-      <button className="meal-remove" aria-label={`Remove ${meal.title}`} onClick={onRemove}>
+      <button
+        className="meal-remove"
+        aria-label={`Remove ${meal.title}`}
+        onClick={onRemove}
+      >
         <CloseIcon size={12} />
       </button>
     </span>
@@ -263,16 +296,17 @@ function PlanSheet({
   onPlan: (title: string, recipeId: string | null) => Promise<void>;
   onClose: () => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const shown = recipes.filter(
-    (r) => !text.trim() || r.title.toLowerCase().includes(text.trim().toLowerCase()),
+    (r) =>
+      !text.trim() || r.title.toLowerCase().includes(text.trim().toLowerCase()),
   );
   async function plan(title: string, recipeId: string | null) {
     try {
       await onPlan(title, recipeId);
     } catch {
-      setError('Couldn’t save it. Check your connection and try again.');
+      setError("Couldn’t save it. Check your connection and try again.");
     }
   }
   return (
@@ -311,7 +345,9 @@ function PlanSheet({
               <li key={r.id}>
                 <button type="button" onClick={() => plan(r.title, r.id)}>
                   <b>{r.title}</b>
-                  <span className="hint">{r.ingredients.length} ingredients</span>
+                  <span className="hint">
+                    {r.ingredients.length} ingredients
+                  </span>
                 </button>
               </li>
             ))}
@@ -328,7 +364,7 @@ function PlanSheet({
             Cancel
           </button>
           <button className="btn primary" disabled={!text.trim()}>
-            Add “{text.trim() || '…'}”
+            Add “{text.trim() || "…"}”
           </button>
         </div>
       </form>
@@ -384,7 +420,11 @@ function RecipeDetail({
         <label htmlFor="rcp-day" className="sr-only">
           Day
         </label>
-        <select id="rcp-day" value={day} onChange={(e) => setDay(e.target.value)}>
+        <select
+          id="rcp-day"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        >
           {days.map((d) => (
             <option key={d} value={d}>
               {dayLabel(d)}
@@ -408,7 +448,10 @@ function RecipeDetail({
           </>
         ) : (
           <>
-            <button className="btn link danger-text" onClick={() => setConfirm(true)}>
+            <button
+              className="btn link danger-text"
+              onClick={() => setConfirm(true)}
+            >
               Delete recipe
             </button>
             <span className="spacer" />
@@ -428,11 +471,19 @@ function ShopSheet({
   onClose,
 }: {
   lines: ShoppingLine[];
-  onAdd: (entries: { name: string; qty: number }[], store: StoreId) => Promise<void>;
+  onAdd: (
+    entries: { name: string; qty: number }[],
+    store: StoreId,
+  ) => Promise<void>;
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState<Set<number>>(
-    () => new Set(lines.map((l, i) => (!l.staple && !l.already ? i : -1)).filter((i) => i >= 0)),
+    () =>
+      new Set(
+        lines
+          .map((l, i) => (!l.staple && !l.already ? i : -1))
+          .filter((i) => i >= 0),
+      ),
   );
   const [store, setStore] = useState<StoreId>(DEFAULT_STORE);
   const [busy, setBusy] = useState(false);
@@ -454,24 +505,28 @@ function ShopSheet({
       }
     >
       <p className="muted">
-        Untick anything you have. Staples and things already on the list start unticked.
+        Untick anything you have. Staples and things already on the list start
+        unticked.
       </p>
       <ul className="clear-list">
         {lines.map((l, i) => (
           <li key={l.name}>
             <label className="check-label">
-              <Checkbox checked={picked.has(i)} onCheckedChange={() => toggle(i)} />
+              <Checkbox
+                checked={picked.has(i)}
+                onCheckedChange={() => toggle(i)}
+              />
               <span>
                 {l.qty > 1 && <span className="mono">{l.qty}× </span>}
                 {l.name}
                 <span className="muted">
-                  {' '}
-                  ·{' '}
+                  {" "}
+                  ·{" "}
                   {l.already
-                    ? 'already on the list'
+                    ? "already on the list"
                     : l.staple
-                      ? 'staple'
-                      : `for ${l.for.join(', ')}`}
+                      ? "staple"
+                      : `for ${l.for.join(", ")}`}
                 </span>
               </span>
             </label>
@@ -501,12 +556,14 @@ function ShopSheet({
           onClick={async () => {
             setBusy(true);
             await onAdd(
-              lines.filter((_, i) => picked.has(i)).map((l) => ({ name: l.name, qty: l.qty })),
+              lines
+                .filter((_, i) => picked.has(i))
+                .map((l) => ({ name: l.name, qty: l.qty })),
               store,
             );
           }}
         >
-          {busy ? 'Adding…' : `Add ${picked.size} to Grocery`}
+          {busy ? "Adding…" : `Add ${picked.size} to Grocery`}
         </button>
       </div>
     </Sheet>

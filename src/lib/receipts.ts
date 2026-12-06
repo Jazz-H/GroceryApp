@@ -1,10 +1,17 @@
-import type { Item, Member, Receipt, ReceiptLine, ReceiptPayment, ReceiptStore } from '../types';
-import { formatCents } from './money';
-import { storeDef } from './stores';
-import { normalizeName } from './text';
+import type {
+  Item,
+  Member,
+  Receipt,
+  ReceiptLine,
+  ReceiptPayment,
+  ReceiptStore,
+} from "../types";
+import { formatCents } from "./money";
+import { storeDef } from "./stores";
+import { normalizeName } from "./text";
 
 /** A receipt that hasn't been saved yet: what the review screen edits. */
-export type ReceiptDraft = Omit<Receipt, 'id' | 'createdBy' | 'createdAt'>;
+export type ReceiptDraft = Omit<Receipt, "id" | "createdBy" | "createdAt">;
 
 /** Sums on a receipt are allowed to be off by this much before we ask for a review. */
 export const TOLERANCE_CENTS = 5;
@@ -14,7 +21,8 @@ const MAX_LINES = 150;
 // ---------- Reading the model's answer ----------
 
 const toCents = (v: unknown): number => {
-  const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/[$,\s]/g, ''));
+  const n =
+    typeof v === "number" ? v : Number(String(v ?? "").replace(/[$,\s]/g, ""));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 };
 
@@ -23,12 +31,14 @@ export function dateToMs(iso: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
   if (!m) return null;
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-  return Number.isNaN(d.getTime()) || d.getMonth() !== Number(m[2]) - 1 ? null : d.getTime();
+  return Number.isNaN(d.getTime()) || d.getMonth() !== Number(m[2]) - 1
+    ? null
+    : d.getTime();
 }
 
 export function msToDate(ms: number): string {
   const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
+  const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
@@ -36,16 +46,28 @@ export function msToDate(ms: number): string {
  * Turns the JSON Gemini returns (dollars, loosely typed) into a draft in cents.
  * Anything missing or odd gets a safe default rather than an error; the review screen shows it.
  */
-export function fromModel(raw: unknown, paidBy: string, now: number = Date.now()): ReceiptDraft {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const store: ReceiptStore = ['ht', 'target', 'amazon'].includes(String(r.store))
+export function fromModel(
+  raw: unknown,
+  paidBy: string,
+  now: number = Date.now(),
+): ReceiptDraft {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const store: ReceiptStore = ["ht", "target", "amazon"].includes(
+    String(r.store),
+  )
     ? (r.store as ReceiptStore)
-    : 'other';
+    : "other";
   const rawLines = Array.isArray(r.lines) ? r.lines.slice(0, MAX_LINES) : [];
   const lines: ReceiptLine[] = rawLines
     .map((l) => {
-      const o = (l && typeof l === 'object' ? l : {}) as Record<string, unknown>;
-      const rawText = String(o.raw ?? o.name ?? '').slice(0, 120);
+      const o = (l && typeof l === "object" ? l : {}) as Record<
+        string,
+        unknown
+      >;
+      const rawText = String(o.raw ?? o.name ?? "").slice(0, 120);
       const qty = Math.min(999, Math.max(1, Math.round(Number(o.qty) || 1)));
       return {
         raw: rawText,
@@ -56,21 +78,27 @@ export function fromModel(raw: unknown, paidBy: string, now: number = Date.now()
       };
     })
     .filter((l) => l.raw || l.name);
-  const purchasedAt = dateToMs(String(r.date ?? '')) ?? new Date(now).setHours(12, 0, 0, 0);
-  const payments: ReceiptPayment[] = (Array.isArray(r.payments) ? r.payments.slice(0, 8) : [])
+  const purchasedAt =
+    dateToMs(String(r.date ?? "")) ?? new Date(now).setHours(12, 0, 0, 0);
+  const payments: ReceiptPayment[] = (
+    Array.isArray(r.payments) ? r.payments.slice(0, 8) : []
+  )
     .map((p) => {
-      const o = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>;
+      const o = (p && typeof p === "object" ? p : {}) as Record<
+        string,
+        unknown
+      >;
       return {
-        card: String(o.card ?? '').slice(0, 60),
-        last4: String(o.last4 ?? '')
-          .replace(/\D/g, '')
+        card: String(o.card ?? "").slice(0, 60),
+        last4: String(o.last4 ?? "")
+          .replace(/\D/g, "")
           .slice(-4),
         cents: toCents(o.amount),
       };
     })
     .filter((p) => p.card || p.last4);
   return {
-    ...(r.kind === 'tip' ? { kind: 'tip' as const } : {}),
+    ...(r.kind === "tip" ? { kind: "tip" as const } : {}),
     ...(payments.length ? { payments } : {}),
     store,
     purchasedAt,
@@ -95,7 +123,7 @@ export interface TotalsCheck {
 }
 
 export function checkTotals(
-  d: Pick<ReceiptDraft, 'lines' | 'subtotalCents' | 'taxCents' | 'totalCents'>,
+  d: Pick<ReceiptDraft, "lines" | "subtotalCents" | "taxCents" | "totalCents">,
 ): TotalsCheck {
   const linesCents = d.lines.reduce((s, l) => s + l.cents, 0);
   // Some receipts don't print a subtotal. Then the lines are the subtotal.
@@ -115,7 +143,7 @@ export function checkTotals(
 }
 
 /** Price of one unit on a line, in cents. */
-export function unitCents(line: Pick<ReceiptLine, 'cents' | 'qty'>): number {
+export function unitCents(line: Pick<ReceiptLine, "cents" | "qty">): number {
   return Math.round(line.cents / Math.max(1, line.qty));
 }
 
@@ -123,73 +151,74 @@ export function unitCents(line: Pick<ReceiptLine, 'cents' | 'qty'>): number {
 
 /** Receipt shorthand → the word people type. Kept small: unknown words still prefix-match. */
 const ABBREV: Record<string, string> = {
-  org: 'organic',
-  orgnc: 'organic',
-  chkn: 'chicken',
-  chk: 'chicken',
-  brst: 'breast',
-  bnls: 'boneless',
-  grnd: 'ground',
-  bf: 'beef',
-  mlk: 'milk',
-  whl: 'whole',
-  brd: 'bread',
-  ches: 'cheese',
-  chs: 'cheese',
-  chz: 'cheese',
-  yog: 'yogurt',
-  ygt: 'yogurt',
-  bnna: 'banana',
-  bana: 'banana',
-  tomatos: 'tomato',
-  veg: 'vegetable',
-  frz: 'frozen',
-  pb: 'peanut',
-  tp: 'toilet',
-  ppr: 'paper',
-  twl: 'towel',
-  twls: 'towel',
-  oj: 'orange',
-  sprd: 'spread',
-  crm: 'cream',
-  sr: 'sour',
+  org: "organic",
+  orgnc: "organic",
+  chkn: "chicken",
+  chk: "chicken",
+  brst: "breast",
+  bnls: "boneless",
+  grnd: "ground",
+  bf: "beef",
+  mlk: "milk",
+  whl: "whole",
+  brd: "bread",
+  ches: "cheese",
+  chs: "cheese",
+  chz: "cheese",
+  yog: "yogurt",
+  ygt: "yogurt",
+  bnna: "banana",
+  bana: "banana",
+  tomatos: "tomato",
+  veg: "vegetable",
+  frz: "frozen",
+  pb: "peanut",
+  tp: "toilet",
+  ppr: "paper",
+  twl: "towel",
+  twls: "towel",
+  oj: "orange",
+  sprd: "spread",
+  crm: "cream",
+  sr: "sour",
 };
 
 /** Store brands and sizes that say nothing about what the item is. */
 const NOISE = new Set([
-  'ht',
-  'hrs',
-  'harris',
-  'teeter',
-  'target',
-  'gg',
-  'good',
-  'gather',
-  'mp',
-  'market',
-  'pantry',
-  'kroger',
-  'amazon',
-  'the',
-  'and',
-  'of',
-  'with',
-  'ea',
-  'each',
+  "ht",
+  "hrs",
+  "harris",
+  "teeter",
+  "target",
+  "gg",
+  "good",
+  "gather",
+  "mp",
+  "market",
+  "pantry",
+  "kroger",
+  "amazon",
+  "the",
+  "and",
+  "of",
+  "with",
+  "ea",
+  "each",
 ]);
 
 const SIZE = /^\d+(\.\d+)?(oz|z|lb|lbs|ct|pk|pc|g|kg|ml|l|gal|qt|pt|fl)?$/;
 
 function singular(w: string): string {
-  if (w.length > 4 && w.endsWith('ies')) return `${w.slice(0, -3)}y`;
-  if (w.length > 4 && w.endsWith('oes')) return w.slice(0, -2);
-  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+  if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+  if (w.length > 4 && w.endsWith("oes")) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss"))
+    return w.slice(0, -1);
   return w;
 }
 
 export function tokens(text: string): string[] {
   return normalizeName(text)
-    .split(' ')
+    .split(" ")
     .filter((w) => w && !NOISE.has(w) && !SIZE.test(w))
     .map((w) => singular(ABBREV[w] ?? w));
 }
@@ -207,7 +236,10 @@ function wordsMatch(a: string, b: string): boolean {
 }
 
 /** Share of the item's words found on the receipt line, 0 to 1. */
-export function matchScore(itemName: string, line: Pick<ReceiptLine, 'raw' | 'name'>): number {
+export function matchScore(
+  itemName: string,
+  line: Pick<ReceiptLine, "raw" | "name">,
+): number {
   const want = tokens(itemName);
   if (!want.length) return 0;
   const have = [...new Set([...tokens(line.name), ...tokens(line.raw)])];
@@ -225,7 +257,7 @@ export function aliasKey(store: ReceiptStore, raw: string): string {
 export interface Match {
   itemId: string;
   /** "remembered" when you confirmed this exact line before. */
-  how: 'remembered' | 'guess';
+  how: "remembered" | "guess";
 }
 
 /**
@@ -233,24 +265,24 @@ export interface Match {
  * preferring open items and items tagged at this store.
  */
 export function matchLine(
-  line: Pick<ReceiptLine, 'raw' | 'name'>,
+  line: Pick<ReceiptLine, "raw" | "name">,
   store: ReceiptStore,
   items: Item[],
   aliases: Map<string, string>,
 ): Match | null {
   const remembered = aliases.get(aliasKey(store, line.raw));
   if (remembered && items.some((i) => i.id === remembered))
-    return { itemId: remembered, how: 'remembered' };
+    return { itemId: remembered, how: "remembered" };
 
   let best: { item: Item; score: number } | null = null;
   for (const item of items) {
     let score = matchScore(item.name, line);
     if (score < MATCH_THRESHOLD) continue;
-    if (item.status === 'open') score += 0.02;
-    if (store !== 'other' && item.stores.includes(store)) score += 0.01;
+    if (item.status === "open") score += 0.02;
+    if (store !== "other" && item.stores.includes(store)) score += 0.01;
     if (!best || score > best.score) best = { item, score };
   }
-  return best ? { itemId: best.item.id, how: 'guess' } : null;
+  return best ? { itemId: best.item.id, how: "guess" } : null;
 }
 
 export function matchAll(
@@ -261,7 +293,7 @@ export function matchAll(
   const remembered = new Set<number>();
   const lines = draft.lines.map((line, i) => {
     const m = matchLine(line, draft.store, items, aliases);
-    if (m?.how === 'remembered') remembered.add(i);
+    if (m?.how === "remembered") remembered.add(i);
     return { ...line, itemId: m?.itemId ?? null };
   });
   return { draft: { ...draft, lines }, remembered };
@@ -271,20 +303,25 @@ export function matchAll(
 
 export function monthKey(ms: number): string {
   const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 export function shiftMonth(key: string, by: number): string {
-  const [y, m] = key.split('-').map(Number);
+  const [y, m] = key.split("-").map(Number);
   const d = new Date(y, m - 1 + by, 1);
   return monthKey(d.getTime());
 }
 
 /** "November 2026", or "Nov ’26" for the short style (chart labels). */
-export function monthLabel(key: string, style: 'long' | 'short' = 'long'): string {
-  const [y, m] = key.split('-').map(Number);
-  const name = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: style });
-  return style === 'long' ? `${name} ${y}` : `${name} ’${String(y).slice(-2)}`;
+export function monthLabel(
+  key: string,
+  style: "long" | "short" = "long",
+): string {
+  const [y, m] = key.split("-").map(Number);
+  const name = new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+    month: style,
+  });
+  return style === "long" ? `${name} ${y}` : `${name} ’${String(y).slice(-2)}`;
 }
 
 export interface Slice<K extends string> {
@@ -313,7 +350,10 @@ function slices<K extends string>(totals: Map<K, number>): Slice<K>[] {
     .sort((a, b) => b.cents - a.cents);
 }
 
-export function summarizeMonth(receipts: Receipt[], month: string): MonthSummary {
+export function summarizeMonth(
+  receipts: Receipt[],
+  month: string,
+): MonthSummary {
   const inMonth = receipts.filter((r) => monthKey(r.purchasedAt) === month);
   const byStore = new Map<ReceiptStore, number>();
   const byPerson = new Map<string, number>();
@@ -324,7 +364,7 @@ export function summarizeMonth(receipts: Receipt[], month: string): MonthSummary
   let tipsCents = 0;
   for (const r of inMonth) {
     cents += r.totalCents;
-    if (r.kind === 'tip') tipsCents += r.totalCents;
+    if (r.kind === "tip") tipsCents += r.totalCents;
     let paid = 0;
     for (const p of r.payments ?? []) {
       byCard.set(p.last4, (byCard.get(p.last4) ?? 0) + p.cents);
@@ -332,7 +372,8 @@ export function summarizeMonth(receipts: Receipt[], month: string): MonthSummary
       paid += p.cents;
     }
     // Whatever the payments don't cover counts as unknown.
-    if (r.totalCents - paid > 0) byCard.set('', (byCard.get('') ?? 0) + r.totalCents - paid);
+    if (r.totalCents - paid > 0)
+      byCard.set("", (byCard.get("") ?? 0) + r.totalCents - paid);
     savingsCents += r.savingsCents;
     byStore.set(r.store, (byStore.get(r.store) ?? 0) + r.totalCents);
     byPerson.set(r.paidBy, (byPerson.get(r.paidBy) ?? 0) + r.totalCents);
@@ -351,14 +392,20 @@ export function summarizeMonth(receipts: Receipt[], month: string): MonthSummary
 }
 
 /** "•8759" or "•8759 + •3979" for a receipt's cards; "" when none are known. */
-export function cardsLabel(r: Pick<Receipt, 'payments'>): string {
-  return [...new Set((r.payments ?? []).filter((p) => p.last4).map((p) => `•${p.last4}`))].join(
-    ' + ',
-  );
+export function cardsLabel(r: Pick<Receipt, "payments">): string {
+  return [
+    ...new Set(
+      (r.payments ?? []).filter((p) => p.last4).map((p) => `•${p.last4}`),
+    ),
+  ].join(" + ");
 }
 
 /** Totals for the last `n` months, oldest first, ending with `month`. */
-export function monthTotals(receipts: Receipt[], month: string, n = 6): Slice<string>[] {
+export function monthTotals(
+  receipts: Receipt[],
+  month: string,
+  n = 6,
+): Slice<string>[] {
   const out: Slice<string>[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const key = shiftMonth(month, -i);
@@ -368,7 +415,7 @@ export function monthTotals(receipts: Receipt[], month: string, n = 6): Slice<st
 }
 
 export function receiptStoreName(store: ReceiptStore): string {
-  return store === 'other' ? 'Other store' : storeDef(store).name;
+  return store === "other" ? "Other store" : storeDef(store).name;
 }
 
 // ---------- Export ----------
@@ -378,21 +425,24 @@ function csvCell(v: string | number): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const dollars = (cents: number) => formatCents(cents).replace('$', '');
+const dollars = (cents: number) => formatCents(cents).replace("$", "");
 
 /** One row per receipt line, ready for a spreadsheet. */
-export function toCsv(receipts: Receipt[], members: Record<string, Member>): string {
+export function toCsv(
+  receipts: Receipt[],
+  members: Record<string, Member>,
+): string {
   const rows: (string | number)[][] = [
     [
-      'Date',
-      'Store',
-      'Paid by',
-      'Cards',
-      'Item',
-      'Printed as',
-      'Qty',
-      'Line total',
-      'Receipt total',
+      "Date",
+      "Store",
+      "Paid by",
+      "Cards",
+      "Item",
+      "Printed as",
+      "Qty",
+      "Line total",
+      "Receipt total",
     ],
   ];
   const sorted = [...receipts].sort((a, b) => a.purchasedAt - b.purchasedAt);
@@ -400,26 +450,44 @@ export function toCsv(receipts: Receipt[], members: Record<string, Member>): str
     const base = [
       msToDate(r.purchasedAt),
       receiptStoreName(r.store),
-      members[r.paidBy]?.name ?? '',
+      members[r.paidBy]?.name ?? "",
       (r.payments ?? [])
-        .map((p) => `${p.card}${p.last4 ? ` *${p.last4}` : ''} ${dollars(p.cents)}`)
-        .join('; '),
+        .map(
+          (p) =>
+            `${p.card}${p.last4 ? ` *${p.last4}` : ""} ${dollars(p.cents)}`,
+        )
+        .join("; "),
     ];
     // Receipts imported as totals only still get a row.
     if (!r.lines.length)
       rows.push([
         ...base,
-        r.kind === 'tip' ? 'Shopper tip' : '(total only)',
-        '',
+        r.kind === "tip" ? "Shopper tip" : "(total only)",
+        "",
         1,
         dollars(r.totalCents),
         dollars(r.totalCents),
       ]);
     for (const l of r.lines)
-      rows.push([...base, l.name, l.raw, l.qty, dollars(l.cents), dollars(r.totalCents)]);
-    if (r.taxCents) rows.push([...base, 'Tax', '', 1, dollars(r.taxCents), dollars(r.totalCents)]);
+      rows.push([
+        ...base,
+        l.name,
+        l.raw,
+        l.qty,
+        dollars(l.cents),
+        dollars(r.totalCents),
+      ]);
+    if (r.taxCents)
+      rows.push([
+        ...base,
+        "Tax",
+        "",
+        1,
+        dollars(r.taxCents),
+        dollars(r.totalCents),
+      ]);
   }
-  return rows.map((row) => row.map(csvCell).join(',')).join('\n');
+  return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 // ---------- Price history ----------
@@ -437,15 +505,21 @@ export interface PricePoint {
  */
 export function priceHistory(
   receipts: Receipt[],
-  item: Pick<Item, 'id' | 'normalizedName'>,
+  item: Pick<Item, "id" | "normalizedName">,
   max = 8,
 ): PricePoint[] {
   const points: PricePoint[] = [];
   for (const r of receipts)
     for (const l of r.lines) {
-      const mine = l.itemId === item.id || (!!l.itemKey && l.itemKey === item.normalizedName);
+      const mine =
+        l.itemId === item.id ||
+        (!!l.itemKey && l.itemKey === item.normalizedName);
       if (mine && l.cents > 0)
-        points.push({ store: r.store, unitCents: unitCents(l), at: r.purchasedAt });
+        points.push({
+          store: r.store,
+          unitCents: unitCents(l),
+          at: r.purchasedAt,
+        });
     }
   return points.sort((a, b) => b.at - a.at).slice(0, max);
 }
@@ -470,14 +544,22 @@ export interface KnownCard {
 
 /** Every card seen on a receipt, most used first, with its likely owner. */
 export function knownCards(receipts: Receipt[]): KnownCard[] {
-  const byLast4 = new Map<string, { card: string; count: number; payers: Map<string, number> }>();
+  const byLast4 = new Map<
+    string,
+    { card: string; count: number; payers: Map<string, number> }
+  >();
   for (const r of receipts)
     for (const p of r.payments ?? []) {
       if (!/^\d{4}$/.test(p.last4)) continue;
-      const k = byLast4.get(p.last4) ?? { card: p.card, count: 0, payers: new Map() };
+      const k = byLast4.get(p.last4) ?? {
+        card: p.card,
+        count: 0,
+        payers: new Map(),
+      };
       k.count += 1;
       // Only count the payer when this card paid most of the receipt.
-      if (p.cents * 2 >= r.totalCents) k.payers.set(r.paidBy, (k.payers.get(r.paidBy) ?? 0) + 1);
+      if (p.cents * 2 >= r.totalCents)
+        k.payers.set(r.paidBy, (k.payers.get(r.paidBy) ?? 0) + 1);
       byLast4.set(p.last4, k);
     }
   return [...byLast4]
@@ -492,19 +574,21 @@ export function knownCards(receipts: Receipt[]): KnownCard[] {
 
 /** One payment covering the whole total, or none for "unknown". */
 export function singlePayment(
-  card: Pick<KnownCard, 'card' | 'last4'> | null,
+  card: Pick<KnownCard, "card" | "last4"> | null,
   totalCents: number,
 ): ReceiptPayment[] | undefined {
-  return card ? [{ card: card.card, last4: card.last4, cents: totalCents }] : undefined;
+  return card
+    ? [{ card: card.card, last4: card.last4, cents: totalCents }]
+    : undefined;
 }
 
 /** "Target Circle Credit Card" → "Circle", "Target Mastercard" → "Mastercard": short enough for a bar label. */
 export function shortCardName(name: string | undefined): string {
-  const short = (name ?? '')
-    .replace(/^Target\s+/i, '')
-    .replace(/\s+((credit|debit)\s+)?card$/i, '')
+  const short = (name ?? "")
+    .replace(/^Target\s+/i, "")
+    .replace(/\s+((credit|debit)\s+)?card$/i, "")
     .trim();
-  return short || 'Card';
+  return short || "Card";
 }
 
 /**
@@ -516,7 +600,8 @@ export function budgetCrossed(
   afterCents: number,
   budgetCents: number | null | undefined,
 ): 80 | 100 | null {
-  if (!budgetCents || budgetCents <= 0 || afterCents <= beforeCents) return null;
+  if (!budgetCents || budgetCents <= 0 || afterCents <= beforeCents)
+    return null;
   for (const pct of [100, 80] as const) {
     const line = (budgetCents * pct) / 100;
     if (beforeCents < line && afterCents >= line) return pct;
@@ -539,13 +624,18 @@ export interface PriceTrend {
  */
 export function priceTrends(points: PricePoint[]): PriceTrend[] {
   const byStore = new Map<ReceiptStore, PricePoint[]>();
-  for (const p of points) byStore.set(p.store, [...(byStore.get(p.store) ?? []), p]);
+  for (const p of points)
+    byStore.set(p.store, [...(byStore.get(p.store) ?? []), p]);
   const out: PriceTrend[] = [];
   for (const [store, list] of byStore) {
     const sorted = [...list].sort((a, b) => a.at - b.at);
     const first = sorted[0];
     const latest = sorted[sorted.length - 1];
-    if (sorted.length < 2 || latest.at - first.at < 14 * 86_400_000 || first.unitCents <= 0)
+    if (
+      sorted.length < 2 ||
+      latest.at - first.at < 14 * 86_400_000 ||
+      first.unitCents <= 0
+    )
       continue;
     out.push({
       store,
@@ -585,14 +675,14 @@ export function shiftWeek(start: number, by: number): number {
 /** "2026-11-02", the Monday that names a week. */
 export function weekKey(start: number): string {
   const d = new Date(start);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /** "Nov 2–8", or "Oct 27–Nov 2" across a month. */
 export function weekLabel(start: number): string {
   const end = new Date(shiftWeek(start, 1) - 1);
   const s = new Date(start);
-  const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
+  const month = (d: Date) => d.toLocaleDateString("en-US", { month: "short" });
   return s.getMonth() === end.getMonth()
     ? `${month(s)} ${s.getDate()}–${end.getDate()}`
     : `${month(s)} ${s.getDate()}–${month(end)} ${end.getDate()}`;
@@ -619,10 +709,11 @@ export function weekRecap(receipts: Receipt[], start: number): WeekRecap {
   let count = 0;
   let prevCents = 0;
   for (const r of receipts) {
-    if (r.purchasedAt >= prevStart && r.purchasedAt < start) prevCents += r.totalCents;
+    if (r.purchasedAt >= prevStart && r.purchasedAt < start)
+      prevCents += r.totalCents;
     if (r.purchasedAt < start || r.purchasedAt >= end) continue;
     cents += r.totalCents;
-    if (r.kind === 'tip') continue;
+    if (r.kind === "tip") continue;
     count++;
     byStore.set(r.store, (byStore.get(r.store) ?? 0) + r.totalCents);
   }
@@ -641,7 +732,7 @@ export function weekRecap(receipts: Receipt[], start: number): WeekRecap {
 export function monthRecap(receipts: Receipt[], month: string): MonthRecap {
   const s = summarizeMonth(receipts, month);
   const purchases = receipts.filter(
-    (r) => monthKey(r.purchasedAt) === month && r.kind !== 'tip',
+    (r) => monthKey(r.purchasedAt) === month && r.kind !== "tip",
   ).length;
   return {
     month,

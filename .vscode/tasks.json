@@ -23,7 +23,11 @@
       "isBackground": true,
       "problemMatcher": {
         "pattern": { "regexp": "^x^" },
-        "background": { "activesBegin": true, "beginsPattern": "VITE", "endsPattern": "Local:" }
+        "background": {
+          "activesBegin": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "Local:"
+        }
       },
       "presentation": { "group": "local" }
     },

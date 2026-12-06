@@ -1,7 +1,7 @@
-import { app, usingEmulators } from '../firebase';
+import { app, usingEmulators } from "../firebase";
 
 /** Override in .env.local if Google retires this model or you want a different one. */
-const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.6-flash';
+const MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.6-flash";
 
 const PROMPT = `You are reading photos of ONE grocery receipt or order screenshot (several photos are parts of the same receipt, in order). Return JSON only.
 
@@ -22,11 +22,11 @@ payments: how it was paid, one entry per tender line near the bottom (e.g. "VISA
 Include bag fees and bottle deposits as lines only if they were charged. Never return more than the last 4 digits of any card, and never include member or loyalty numbers, names, addresses or phone numbers. Do not invent lines you can't read.`;
 
 async function responseSchema() {
-  const { Schema } = await import('firebase/ai');
+  const { Schema } = await import("firebase/ai");
   const money = () => Schema.number();
   return Schema.object({
     properties: {
-      store: Schema.enumString({ enum: ['ht', 'target', 'amazon', 'other'] }),
+      store: Schema.enumString({ enum: ["ht", "target", "amazon", "other"] }),
       date: Schema.string(),
       lines: Schema.array({
         items: Schema.object({
@@ -52,7 +52,7 @@ async function responseSchema() {
         }),
       }),
     },
-    optionalProperties: ['payments'],
+    optionalProperties: ["payments"],
   });
 }
 
@@ -63,14 +63,17 @@ export class ParseError extends Error {}
  * Firebase AI Logic and returns its raw JSON answer. Against the local emulators there's no
  * Gemini, so a sample receipt comes back instead.
  */
-export async function parseReceiptImages(jpegsBase64: string[]): Promise<unknown> {
+export async function parseReceiptImages(
+  jpegsBase64: string[],
+): Promise<unknown> {
   if (usingEmulators) return sampleReceipt();
-  const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
+  const { getAI, getGenerativeModel, GoogleAIBackend } =
+    await import("firebase/ai");
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const model = getGenerativeModel(ai, {
     model: MODEL,
     generationConfig: {
-      responseMimeType: 'application/json',
+      responseMimeType: "application/json",
       responseSchema: await responseSchema(),
       temperature: 0,
     },
@@ -79,7 +82,9 @@ export async function parseReceiptImages(jpegsBase64: string[]): Promise<unknown
   try {
     const result = await model.generateContent([
       PROMPT,
-      ...jpegsBase64.map((data) => ({ inlineData: { data, mimeType: 'image/jpeg' } })),
+      ...jpegsBase64.map((data) => ({
+        inlineData: { data, mimeType: "image/jpeg" },
+      })),
     ]);
     text = result.response.text();
   } catch (e) {
@@ -88,44 +93,55 @@ export async function parseReceiptImages(jpegsBase64: string[]): Promise<unknown
   try {
     return JSON.parse(text);
   } catch {
-    throw new ParseError('Gemini’s answer wasn’t readable. Try again, or with a sharper photo.');
+    throw new ParseError(
+      "Gemini’s answer wasn’t readable. Try again, or with a sharper photo.",
+    );
   }
 }
 
 function explain(e: unknown): string {
   const msg = (e as Error)?.message ?? String(e);
-  if (/api-not-enabled|firebasevertexai|firebaseml|AI Logic|PERMISSION_DENIED|403/i.test(msg))
-    return 'Receipt reading isn’t turned on for this Firebase project yet. In the Firebase console, open AI Logic and choose Get started with the Gemini Developer API.';
+  if (
+    /api-not-enabled|firebasevertexai|firebaseml|AI Logic|PERMISSION_DENIED|403/i.test(
+      msg,
+    )
+  )
+    return "Receipt reading isn’t turned on for this Firebase project yet. In the Firebase console, open AI Logic and choose Get started with the Gemini Developer API.";
   if (/quota|429|RESOURCE_EXHAUSTED/i.test(msg))
-    return 'Gemini’s free daily limit is used up. Try again later, or enter the receipt by hand.';
+    return "Gemini’s free daily limit is used up. Try again later, or enter the receipt by hand.";
   if (/not found|404/i.test(msg))
     return `The Gemini model “${MODEL}” isn’t available. Set VITE_GEMINI_MODEL in .env.local to a current Flash model.`;
   if (/network|fetch|offline/i.test(msg) || !navigator.onLine)
-    return 'Reading a receipt needs a connection. Try again when you’re back online.';
+    return "Reading a receipt needs a connection. Try again when you’re back online.";
   return `Couldn’t read the receipt: ${msg}`;
 }
 
 function sampleReceipt() {
   const today = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
+  const p = (n: number) => String(n).padStart(2, "0");
   return new Promise((resolve) =>
     setTimeout(
       () =>
         resolve({
-          store: 'ht',
+          store: "ht",
           date: `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`,
           lines: [
-            { raw: 'HT ORG SPINACH 10Z', name: 'Organic spinach', qty: 1, total: 3.99 },
-            { raw: 'BANANAS', name: 'Bananas', qty: 1, total: 1.42 },
-            { raw: 'OATLY OAT MLK 64Z', name: 'Oat milk', qty: 2, total: 9.18 },
-            { raw: 'HT LG EGGS 12CT', name: 'Large eggs', qty: 1, total: 3.49 },
-            { raw: 'TIDE PODS 42CT', name: 'Tide pods', qty: 1, total: 13.99 },
+            {
+              raw: "HT ORG SPINACH 10Z",
+              name: "Organic spinach",
+              qty: 1,
+              total: 3.99,
+            },
+            { raw: "BANANAS", name: "Bananas", qty: 1, total: 1.42 },
+            { raw: "OATLY OAT MLK 64Z", name: "Oat milk", qty: 2, total: 9.18 },
+            { raw: "HT LG EGGS 12CT", name: "Large eggs", qty: 1, total: 3.49 },
+            { raw: "TIDE PODS 42CT", name: "Tide pods", qty: 1, total: 13.99 },
           ],
           subtotal: 32.07,
           tax: 1.62,
           savings: 2.5,
           total: 33.69,
-          payments: [{ card: 'Visa', last4: '4242', amount: 33.69 }],
+          payments: [{ card: "Visa", last4: "4242", amount: 33.69 }],
         }),
       600,
     ),

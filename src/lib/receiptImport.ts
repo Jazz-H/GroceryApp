@@ -1,5 +1,5 @@
-import type { Member, Receipt } from '../types';
-import { fromModel, monthKey, type ReceiptDraft } from './receipts';
+import type { Member, Receipt } from "../types";
+import { fromModel, monthKey, type ReceiptDraft } from "./receipts";
 
 /**
  * Receipt links carry past receipts after "#receipts=" as base64url JSON, so they never reach
@@ -12,33 +12,41 @@ export const MAX_LINK_RECEIPTS = 100;
 export type LinkReceipt = ReceiptDraft & { linkPayer?: string };
 
 /** The member whose name (or first name) matches, ignoring case. */
-export function memberByName(name: string, members: Record<string, Member>): string | null {
+export function memberByName(
+  name: string,
+  members: Record<string, Member>,
+): string | null {
   const want = name.trim().toLowerCase();
   if (!want) return null;
   for (const [id, m] of Object.entries(members)) {
-    const full = (m.name ?? '').trim().toLowerCase();
+    const full = (m.name ?? "").trim().toLowerCase();
     if (full === want || full.split(/\s+/)[0] === want) return id;
   }
   return null;
 }
 
 function toB64url(text: string): string {
-  let bin = '';
+  let bin = "";
   for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function fromB64url(b64url: string): string | null {
   try {
-    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    return new TextDecoder().decode(
+      Uint8Array.from(bin, (c) => c.charCodeAt(0)),
+    );
   } catch {
     return null;
   }
 }
 
-export function encodeReceiptsLink(origin: string, receipts: unknown[]): string {
+export function encodeReceiptsLink(
+  origin: string,
+  receipts: unknown[],
+): string {
   return `${origin}/#receipts=${toB64url(JSON.stringify(receipts))}`;
 }
 
@@ -62,8 +70,12 @@ export function decodeReceiptsHash(
   const drafts = raw
     .slice(0, MAX_LINK_RECEIPTS)
     .map((r): LinkReceipt => {
-      const name = r && typeof r === 'object' ? (r as Record<string, unknown>).payer : null;
-      const payer = typeof name === 'string' ? memberByName(name, members) : null;
+      const name =
+        r && typeof r === "object"
+          ? (r as Record<string, unknown>).payer
+          : null;
+      const payer =
+        typeof name === "string" ? memberByName(name, members) : null;
       const draft = fromModel(r, payer ?? paidBy);
       return payer ? { ...draft, linkPayer: payer } : draft;
     })
@@ -72,7 +84,10 @@ export function decodeReceiptsHash(
 }
 
 /** The saved receipt for the same store, day and total, if there is one. */
-export function findSaved(draft: ReceiptDraft, existing: Receipt[]): Receipt | undefined {
+export function findSaved(
+  draft: ReceiptDraft,
+  existing: Receipt[],
+): Receipt | undefined {
   const day = new Date(draft.purchasedAt).toDateString();
   return existing.find(
     (r) =>
@@ -84,7 +99,10 @@ export function findSaved(draft: ReceiptDraft, existing: Receipt[]): Receipt | u
 }
 
 /** Every saved receipt for the same store, kind, day and total (duplicates included). */
-export function findAllSaved(draft: ReceiptDraft, existing: Receipt[]): Receipt[] {
+export function findAllSaved(
+  draft: ReceiptDraft,
+  existing: Receipt[],
+): Receipt[] {
   const day = new Date(draft.purchasedAt).toDateString();
   return existing.filter(
     (r) =>
@@ -99,7 +117,10 @@ export function findAllSaved(draft: ReceiptDraft, existing: Receipt[]): Receipt[
  * Of several saved copies of one receipt, the one to keep: the one with cards, then the one
  * with the most lines, then the oldest. The rest are duplicates.
  */
-export function pickKeeper(copies: Receipt[]): { keep: Receipt; extra: Receipt[] } {
+export function pickKeeper(copies: Receipt[]): {
+  keep: Receipt;
+  extra: Receipt[];
+} {
   const sorted = [...copies].sort(
     (a, b) =>
       Number(!!b.payments?.length) - Number(!!a.payments?.length) ||
@@ -118,10 +139,14 @@ export function isDuplicate(draft: ReceiptDraft, existing: Receipt[]): boolean {
 export function receiptPatch(
   draft: LinkReceipt,
   saved: Receipt,
-): Partial<Pick<Receipt, 'paidBy' | 'payments'>> | null {
-  const patch: Partial<Pick<Receipt, 'paidBy' | 'payments'>> = {};
-  if (draft.linkPayer && saved.paidBy !== draft.linkPayer) patch.paidBy = draft.linkPayer;
-  if (draft.payments?.length && JSON.stringify(draft.payments) !== JSON.stringify(saved.payments))
+): Partial<Pick<Receipt, "paidBy" | "payments">> | null {
+  const patch: Partial<Pick<Receipt, "paidBy" | "payments">> = {};
+  if (draft.linkPayer && saved.paidBy !== draft.linkPayer)
+    patch.paidBy = draft.linkPayer;
+  if (
+    draft.payments?.length &&
+    JSON.stringify(draft.payments) !== JSON.stringify(saved.payments)
+  )
     patch.payments = draft.payments;
   return Object.keys(patch).length ? patch : null;
 }

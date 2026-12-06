@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import {
   currentSubId,
   disablePush,
@@ -13,22 +13,22 @@ import {
   usePushDevices,
   type PhoneSettings,
   type PushKind,
-} from '../push';
-import type { Household } from '../types';
-import { Switch } from './ui/switch';
+} from "../push";
+import type { Household } from "../types";
+import { Switch } from "./ui/switch";
 
 const LABELS: Record<PushKind, string> = {
-  adds: 'My partner adds groceries',
-  trip: 'Trips: started, joined, finished',
-  receipts: 'A receipt is saved',
-  budget: 'Spending passes 80% or 100% of the budget',
-  weekly: 'Weekly recap on Mondays',
-  recap: 'Monthly recap on the 1st',
+  adds: "My partner adds groceries",
+  trip: "Trips: started, joined, finished",
+  receipts: "A receipt is saved",
+  budget: "Spending passes 80% or 100% of the budget",
+  weekly: "Weekly recap on Mondays",
+  recap: "Monthly recap on the 1st",
 };
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hourLabel = (h: number) =>
-  new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+  new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" });
 
 /** 8am tomorrow, for "Snooze until morning". */
 function nextMorning(now = new Date()): number {
@@ -38,7 +38,13 @@ function nextMorning(now = new Date()): number {
   return d.getTime();
 }
 
-export function Notifications({ household, uid }: { household: Household; uid: string }) {
+export function Notifications({
+  household,
+  uid,
+}: {
+  household: Household;
+  uid: string;
+}) {
   const [support, setSupport] = useState(pushSupport);
   const [phone, setPhone] = useState<PhoneSettings | null>(null);
   const [thisId, setThisId] = useState<string | null>(null);
@@ -100,64 +106,66 @@ export function Notifications({ household, uid }: { household: Household; uid: s
   }
 
   async function quiet(hours: { start: number; end: number } | null) {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     setPhone((p) => (p ? { ...p, quiet: hours ? { ...hours, tz } : null } : p));
     await setQuietHours(household.id, hours);
   }
 
   async function test() {
-    setMessage('Sending…');
-    const res = await notify(household.id, 'test');
+    setMessage("Sending…");
+    const res = await notify(household.id, "test");
     setMessage(
       res.ok
         ? res.sent > 0
-          ? 'Sent. It should appear in a few seconds.'
-          : 'The relay found no notifications turned on for this phone. Turn them off and on again.'
+          ? "Sent. It should appear in a few seconds."
+          : "The relay found no notifications turned on for this phone. Turn them off and on again."
         : `The test didn’t go through: ${res.error}`,
     );
   }
 
   const snoozed = phone && phone.mutedUntil > Date.now();
-  const names = (id: string) => household.members[id]?.name ?? 'Former member';
+  const names = (id: string) => household.members[id]?.name ?? "Former member";
 
   return (
     <div className="card">
       <h2>Notifications</h2>
-      {support === 'not-configured' && (
+      {support === "not-configured" && (
         <p className="muted">
-          Notifications need a free relay set up once. It takes about 5 minutes and works from a
-          phone: follow docs/NOTIFICATIONS-FROM-PHONE.md in the GroceryApp repo, or ask Claude to
-          walk you through it.
+          Notifications need a free relay set up once. It takes about 5 minutes
+          and works from a phone: follow docs/NOTIFICATIONS-FROM-PHONE.md in the
+          GroceryApp repo, or ask Claude to walk you through it.
         </p>
       )}
-      {support === 'needs-install' && (
+      {support === "needs-install" && (
         <p className="muted">
-          On iPhone and iPad, notifications only work from the installed app. Tap Share → Add to
-          Home Screen, open Stocked from the new icon, then turn this on.
+          On iPhone and iPad, notifications only work from the installed app.
+          Tap Share → Add to Home Screen, open Stocked from the new icon, then
+          turn this on.
         </p>
       )}
-      {support === 'unsupported' && (
+      {support === "unsupported" && (
         <p className="muted">This browser can’t receive notifications.</p>
       )}
-      {support === 'denied' && (
+      {support === "denied" && (
         <p className="muted">
-          Notifications are blocked for Stocked. Allow them in your phone’s settings for this app,
-          then come back here.
+          Notifications are blocked for Stocked. Allow them in your phone’s
+          settings for this app, then come back here.
         </p>
       )}
-      {support === 'ready' && !loading && !phone && (
+      {support === "ready" && !loading && !phone && (
         <>
           <p className="muted">
-            Get a heads-up when your partner heads to the store, adds something, or saves a receipt.
+            Get a heads-up when your partner heads to the store, adds something,
+            or saves a receipt.
           </p>
           <div className="row-actions">
             <button className="btn primary" onClick={turnOn} disabled={busy}>
-              {busy ? 'Turning on…' : 'Turn on notifications'}
+              {busy ? "Turning on…" : "Turn on notifications"}
             </button>
           </div>
         </>
       )}
-      {support === 'ready' && phone && (
+      {support === "ready" && phone && (
         <>
           <p className="muted">Tell me when:</p>
           <div className="toggles">
@@ -177,11 +185,11 @@ export function Notifications({ household, uid }: { household: Household; uid: s
           {snoozed ? (
             <div className="row-actions">
               <span className="muted">
-                Snoozed until{' '}
+                Snoozed until{" "}
                 {new Date(phone.mutedUntil).toLocaleString(undefined, {
-                  weekday: 'short',
-                  hour: 'numeric',
-                  minute: '2-digit',
+                  weekday: "short",
+                  hour: "numeric",
+                  minute: "2-digit",
                 })}
               </span>
               <button className="btn ghost" onClick={() => snooze(0)}>
@@ -190,10 +198,16 @@ export function Notifications({ household, uid }: { household: Household; uid: s
             </div>
           ) : (
             <div className="row-actions">
-              <button className="btn ghost" onClick={() => snooze(Date.now() + 3_600_000)}>
+              <button
+                className="btn ghost"
+                onClick={() => snooze(Date.now() + 3_600_000)}
+              >
                 1 hour
               </button>
-              <button className="btn ghost" onClick={() => snooze(nextMorning())}>
+              <button
+                className="btn ghost"
+                onClick={() => snooze(nextMorning())}
+              >
                 Until 8 AM
               </button>
             </div>
@@ -215,7 +229,12 @@ export function Notifications({ household, uid }: { household: Household; uid: s
                 <select
                   id="quiet-start"
                   value={phone.quiet.start}
-                  onChange={(e) => quiet({ start: Number(e.target.value), end: phone.quiet!.end })}
+                  onChange={(e) =>
+                    quiet({
+                      start: Number(e.target.value),
+                      end: phone.quiet!.end,
+                    })
+                  }
                 >
                   {HOURS.map((h) => (
                     <option key={h} value={h}>
@@ -230,7 +249,10 @@ export function Notifications({ household, uid }: { household: Household; uid: s
                   id="quiet-end"
                   value={phone.quiet.end}
                   onChange={(e) =>
-                    quiet({ start: phone.quiet!.start, end: Number(e.target.value) })
+                    quiet({
+                      start: phone.quiet!.start,
+                      end: Number(e.target.value),
+                    })
                   }
                 >
                   {HOURS.map((h) => (
@@ -247,7 +269,11 @@ export function Notifications({ household, uid }: { household: Household; uid: s
             <button className="btn ghost" onClick={test}>
               Send me a test
             </button>
-            <button className="btn link danger-text" onClick={turnOff} disabled={busy}>
+            <button
+              className="btn link danger-text"
+              onClick={turnOff}
+              disabled={busy}
+            >
               Turn off on this phone
             </button>
           </div>
@@ -267,14 +293,16 @@ export function Notifications({ household, uid }: { household: Household; uid: s
               <li key={d.id}>
                 <span>
                   <b>{names(d.uid)}</b> · {d.device}
-                  {d.id === thisId && <span className="pill-tag">This phone</span>}
+                  {d.id === thisId && (
+                    <span className="pill-tag">This phone</span>
+                  )}
                   {d.updatedAt > 0 && (
                     <span className="muted">
-                      {' '}
-                      · seen{' '}
+                      {" "}
+                      · seen{" "}
                       {new Date(d.updatedAt).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
+                        month: "short",
+                        day: "numeric",
                       })}
                     </span>
                   )}
@@ -282,7 +310,11 @@ export function Notifications({ household, uid }: { household: Household; uid: s
                 <button
                   className="btn small link danger-text"
                   aria-label={`Remove ${names(d.uid)}’s ${d.device}`}
-                  onClick={() => (d.id === thisId ? turnOff() : removeDevice(household.id, d.id))}
+                  onClick={() =>
+                    d.id === thisId
+                      ? turnOff()
+                      : removeDevice(household.id, d.id)
+                  }
                 >
                   Remove
                 </button>

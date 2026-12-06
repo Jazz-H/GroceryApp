@@ -1,6 +1,6 @@
-export type StoreId = 'ht' | 'target' | 'amazon';
+export type StoreId = "ht" | "target" | "amazon";
 /** 'grocery', 'nice', or a custom list's id ('l_' + letters/digits, see lib/lists). */
-export type ListId = 'grocery' | 'nice' | `l_${string}`;
+export type ListId = "grocery" | "nice" | `l_${string}`;
 
 /** A list the household made, e.g. Costco or Party. */
 export interface ListDef {
@@ -8,24 +8,24 @@ export interface ListDef {
   name: string;
 }
 /** "ordered": in a placed pickup order (Target), waiting to be picked up. */
-export type ItemStatus = 'open' | 'checked' | 'ordered';
-export type PriceKind = 'vic' | 'regular' | 'paid' | 'manual';
-export type AisleSource = 'kroger' | 'learned' | 'manual';
+export type ItemStatus = "open" | "checked" | "ordered";
+export type PriceKind = "vic" | "regular" | "paid" | "manual";
+export type AisleSource = "kroger" | "learned" | "manual";
 export type CategoryId =
-  | 'produce'
-  | 'meat'
-  | 'dairy'
-  | 'bakery'
-  | 'deli'
-  | 'frozen'
-  | 'pantry'
-  | 'snacks'
-  | 'drinks'
-  | 'household'
-  | 'personal'
-  | 'baby'
-  | 'pet'
-  | 'other';
+  | "produce"
+  | "meat"
+  | "dairy"
+  | "bakery"
+  | "deli"
+  | "frozen"
+  | "pantry"
+  | "snacks"
+  | "drinks"
+  | "household"
+  | "personal"
+  | "baby"
+  | "pet"
+  | "other";
 
 export interface StorePrice {
   /** Price for one unit, in cents. */
@@ -70,21 +70,21 @@ export interface Item {
 }
 
 export type ActivityType =
-  | 'add'
-  | 'edit'
-  | 'check'
-  | 'uncheck'
-  | 'move'
-  | 'delete'
-  | 'trip_start'
-  | 'trip_join'
-  | 'trip_end'
-  | 'receipt'
-  | 'order'
-  | 'pickup';
+  | "add"
+  | "edit"
+  | "check"
+  | "uncheck"
+  | "move"
+  | "delete"
+  | "trip_start"
+  | "trip_join"
+  | "trip_end"
+  | "receipt"
+  | "order"
+  | "pickup";
 
 /** Stores a receipt can come from. "other" covers anywhere not on the list (Costco, a farmers market). */
-export type ReceiptStore = StoreId | 'other';
+export type ReceiptStore = StoreId | "other";
 
 export interface ReceiptLine {
   /** Text as printed, e.g. "HT ORG SPINACH 10Z". */
@@ -124,7 +124,7 @@ export interface ReceiptPayment {
 export interface Receipt {
   id: string;
   /** "tip" for a shopper tip paid after a delivery; purchases leave it unset. */
-  kind?: 'tip';
+  kind?: "tip";
   /** How it was paid, when known. Amounts add up to the total. */
   payments?: ReceiptPayment[];
   store: ReceiptStore;
@@ -188,7 +188,7 @@ export interface Household {
   lists?: ListDef[];
 }
 
-export type TripMode = 'together' | 'solo';
+export type TripMode = "together" | "solo";
 
 export interface Trip {
   id: string;
@@ -196,7 +196,7 @@ export interface Trip {
   mode: TripMode;
   startedBy: string;
   participants: string[];
-  status: 'active' | 'ended';
+  status: "active" | "ended";
   startedAt: number;
 }
 

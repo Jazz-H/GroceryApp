@@ -1,21 +1,26 @@
-import { useEffect, useState } from 'react';
-import { deleteReceipt, saveReceipt, updateReceipts } from '../data/receipts';
-import { formatCents } from '../lib/money';
+import { useEffect, useState } from "react";
+import { deleteReceipt, saveReceipt, updateReceipts } from "../data/receipts";
+import { formatCents } from "../lib/money";
 import {
   decodeReceiptsHash,
   findAllSaved,
   pickKeeper,
   receiptPatch,
   type LinkReceipt,
-} from '../lib/receiptImport';
-import { cardsLabel, matchAll, monthKey, receiptStoreName } from '../lib/receipts';
-import type { Household, Item, Receipt } from '../types';
+} from "../lib/receiptImport";
+import {
+  cardsLabel,
+  matchAll,
+  monthKey,
+  receiptStoreName,
+} from "../lib/receipts";
+import type { Household, Item, Receipt } from "../types";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
 });
 
 /**
@@ -47,16 +52,17 @@ export function ImportReceipts({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (/^#receipts=/.test(location.hash)) history.replaceState(null, '', '#spend');
+    if (/^#receipts=/.test(location.hash))
+      history.replaceState(null, "", "#spend");
     // A link opened while Spend is already showing only changes the hash.
     const apply = () => {
       const fromHash = decodeReceiptsHash(location.hash, uid, members);
       if (!fromHash) return;
       setDrafts(fromHash);
-      history.replaceState(null, '', '#spend');
+      history.replaceState(null, "", "#spend");
     };
-    window.addEventListener('hashchange', apply);
-    return () => window.removeEventListener('hashchange', apply);
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, [uid, members]);
 
   if (!drafts) return null;
@@ -79,7 +85,7 @@ export function ImportReceipts({
   const fixes = rows.filter((r) => r.fix);
   const dupes = rows.flatMap((r) => r.extra);
   const total = fresh.reduce((sum, d) => sum + d.totalCents, 0);
-  const name = (id: string) => members[id]?.name?.split(/\s+/)[0] ?? 'Member';
+  const name = (id: string) => members[id]?.name?.split(/\s+/)[0] ?? "Member";
 
   async function save() {
     setBusy(true);
@@ -88,7 +94,9 @@ export function ImportReceipts({
       let priced = 0;
       for (const { linkPayer: _payer, ...d } of fresh) {
         const { draft } = matchAll(d, items, aliases);
-        const r = await saveReceipt(household.id, uid, draft, items, { checkOff: false });
+        const r = await saveReceipt(household.id, uid, draft, items, {
+          checkOff: false,
+        });
         priced += r.priced;
       }
       // Receipts already saved get the link's payer and cards.
@@ -101,23 +109,32 @@ export function ImportReceipts({
       const parts = [];
       if (fresh.length)
         parts.push(
-          `Added ${fresh.length} ${fresh.length === 1 ? 'receipt' : 'receipts'} (${formatCents(total)})`,
+          `Added ${fresh.length} ${fresh.length === 1 ? "receipt" : "receipts"} (${formatCents(total)})`,
         );
       if (fixes.length)
-        parts.push(`updated ${fixes.length} saved ${fixes.length === 1 ? 'receipt' : 'receipts'}`);
+        parts.push(
+          `updated ${fixes.length} saved ${fixes.length === 1 ? "receipt" : "receipts"}`,
+        );
       if (dupes.length)
-        parts.push(`removed ${dupes.length} duplicate${dupes.length === 1 ? '' : 's'}`);
-      if (priced) parts.push(`updated ${priced} ${priced === 1 ? 'price' : 'prices'}`);
-      const msg = parts.join(', ');
+        parts.push(
+          `removed ${dupes.length} duplicate${dupes.length === 1 ? "" : "s"}`,
+        );
+      if (priced)
+        parts.push(`updated ${priced} ${priced === 1 ? "price" : "prices"}`);
+      const msg = parts.join(", ");
       const touched = [...fresh, ...fixes.map((f) => f.d)];
-      const latest = touched.length ? Math.max(...touched.map((d) => d.purchasedAt)) : undefined;
+      const latest = touched.length
+        ? Math.max(...touched.map((d) => d.purchasedAt))
+        : undefined;
       setDrafts(null);
       onDone(
-        msg.charAt(0).toUpperCase() + msg.slice(1) + '.',
+        msg.charAt(0).toUpperCase() + msg.slice(1) + ".",
         latest ? monthKey(latest) : undefined,
       );
     } catch {
-      setError('Couldn’t save the receipts. Check your connection and try again.');
+      setError(
+        "Couldn’t save the receipts. Check your connection and try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -125,18 +142,29 @@ export function ImportReceipts({
 
   const changes = fresh.length + fixes.length + dupes.length;
   const summary = [
-    fresh.length && `add ${fresh.length} past ${fresh.length === 1 ? 'receipt' : 'receipts'}`,
-    fixes.length && `update ${fixes.length} saved ${fixes.length === 1 ? 'receipt' : 'receipts'}`,
-    dupes.length && `remove ${dupes.length} duplicate${dupes.length === 1 ? '' : 's'}`,
+    fresh.length &&
+      `add ${fresh.length} past ${fresh.length === 1 ? "receipt" : "receipts"}`,
+    fixes.length &&
+      `update ${fixes.length} saved ${fixes.length === 1 ? "receipt" : "receipts"}`,
+    dupes.length &&
+      `remove ${dupes.length} duplicate${dupes.length === 1 ? "" : "s"}`,
   ]
     .filter(Boolean)
-    .join(', ');
-  const unchanged = rows.filter((r) => r.saved && !r.fix && !r.extra.length).length;
+    .join(", ");
+  const unchanged = rows.filter(
+    (r) => r.saved && !r.fix && !r.extra.length,
+  ).length;
 
   return (
-    <div className="card import-receipts" role="region" aria-labelledby="import-receipts-title">
+    <div
+      className="card import-receipts"
+      role="region"
+      aria-labelledby="import-receipts-title"
+    >
       <h2 id="import-receipts-title">
-        {changes ? summary.charAt(0).toUpperCase() + summary.slice(1) + '?' : 'Already added'}
+        {changes
+          ? summary.charAt(0).toUpperCase() + summary.slice(1) + "?"
+          : "Already added"}
       </h2>
       <ul className="import-receipts-list">
         {rows.map(({ d, saved, fix, extra }, i) => {
@@ -144,20 +172,22 @@ export function ImportReceipts({
           // Only list what will change once there's something to change.
           if (dup && changes) return null;
           return (
-            <li key={i} className={dup ? 'dup' : undefined}>
+            <li key={i} className={dup ? "dup" : undefined}>
               <span>
-                <b>{d.kind === 'tip' ? 'Shopper tip' : receiptStoreName(d.store)}</b>
+                <b>
+                  {d.kind === "tip" ? "Shopper tip" : receiptStoreName(d.store)}
+                </b>
                 <span className="muted">
-                  {' '}
+                  {" "}
                   {dateFmt.format(d.purchasedAt)}
                   {d.lines.length > 0 &&
-                    ` · ${d.lines.length} ${d.lines.length === 1 ? 'item' : 'items'}`}
+                    ` · ${d.lines.length} ${d.lines.length === 1 ? "item" : "items"}`}
                   {cardsLabel(d) && ` · ${cardsLabel(d)}`}
                   {d.linkPayer && ` · ${name(d.linkPayer)}`}
                   {fix?.patch.paidBy && ` (was ${name(fix.saved.paidBy)})`}
                   {extra.length > 0 &&
-                    ` · ${extra.length} duplicate${extra.length === 1 ? '' : 's'} removed`}
-                  {dup && ' · already saved'}
+                    ` · ${extra.length} duplicate${extra.length === 1 ? "" : "s"} removed`}
+                  {dup && " · already saved"}
                 </span>
               </span>
               <span className="mono">{formatCents(d.totalCents)}</span>
@@ -176,11 +206,19 @@ export function ImportReceipts({
       <div className="row-actions">
         {changes > 0 && (
           <button className="btn primary" onClick={save} disabled={busy}>
-            {busy ? 'Saving…' : fresh.length ? `Add ${formatCents(total)}` : 'Update'}
+            {busy
+              ? "Saving…"
+              : fresh.length
+                ? `Add ${formatCents(total)}`
+                : "Update"}
           </button>
         )}
-        <button className="btn ghost" onClick={() => setDrafts(null)} disabled={busy}>
-          {changes ? 'Not now' : 'Close'}
+        <button
+          className="btn ghost"
+          onClick={() => setDrafts(null)}
+          disabled={busy}
+        >
+          {changes ? "Not now" : "Close"}
         </button>
       </div>
     </div>

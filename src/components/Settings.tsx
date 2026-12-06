@@ -1,22 +1,22 @@
-import { useState } from 'react';
-import type { User } from 'firebase/auth';
-import { isStandalone, signOut } from '../auth';
+import { useState } from "react";
+import type { User } from "firebase/auth";
+import { isStandalone, signOut } from "../auth";
 import {
   leaveHousehold,
   renameHousehold,
   rotateInviteCode,
   updateMember,
   updateZoneOrder,
-} from '../data/household';
-import { usingEmulators } from '../firebase';
-import { checkForUpdate } from '../pwa';
-import { disablePush } from '../push';
-import { AISLES_TOKEN, DEFAULT_ZONE_ORDER, MEMBER_COLORS } from '../lib/stores';
-import type { Household, Item } from '../types';
-import { Notifications } from './Notifications';
-import { ImportItems } from './ImportItems';
-import { VoiceAdd } from './VoiceAdd';
-import { Avatar } from './ui';
+} from "../data/household";
+import { usingEmulators } from "../firebase";
+import { checkForUpdate } from "../pwa";
+import { disablePush } from "../push";
+import { AISLES_TOKEN, DEFAULT_ZONE_ORDER, MEMBER_COLORS } from "../lib/stores";
+import type { Household, Item } from "../types";
+import { Notifications } from "./Notifications";
+import { ImportItems } from "./ImportItems";
+import { VoiceAdd } from "./VoiceAdd";
+import { Avatar } from "./ui";
 
 export function Settings({
   user,
@@ -42,12 +42,12 @@ export function Settings({
         <h2>Account</h2>
         <p className="muted">
           Signed in as {user.email}
-          {me ? ` (${me.name})` : ''}.
+          {me ? ` (${me.name})` : ""}.
         </p>
         {!isStandalone() && (
           <p className="hint">
-            Install the app: on iPhone, tap Share → Add to Home Screen. On Android, open Chrome’s
-            menu → Install app.
+            Install the app: on iPhone, tap Share → Add to Home Screen. On
+            Android, open Chrome’s menu → Install app.
           </p>
         )}
         <div className="row-actions">
@@ -84,14 +84,17 @@ function Invite({ household, uid }: { household: Household; uid: string }) {
   async function share() {
     const text = `Join our grocery list on Stocked: open ${location.origin}, sign in, and enter code ${household.inviteCode}`;
     if (navigator.share)
-      await navigator.share({ title: 'Stocked invite', text }).catch(() => undefined);
+      await navigator
+        .share({ title: "Stocked invite", text })
+        .catch(() => undefined);
     else await copy();
   }
   return (
     <div className="card">
       <h2>Invite</h2>
       <p className="muted">
-        Your partner signs in with Google, chooses “Join with a code”, and enters:
+        Your partner signs in with Google, chooses “Join with a code”, and
+        enters:
       </p>
       <div className="invite-code" aria-label="Invite code">
         {household.inviteCode}
@@ -101,16 +104,20 @@ function Invite({ household, uid }: { household: Household; uid: string }) {
           Share invite
         </button>
         <button className="btn ghost" onClick={copy}>
-          {copied ? 'Copied' : 'Copy code'}
+          {copied ? "Copied" : "Copy code"}
         </button>
-        <button className="btn link" onClick={() => rotateInviteCode(household, uid)}>
+        <button
+          className="btn link"
+          onClick={() => rotateInviteCode(household, uid)}
+        >
           New code
         </button>
       </div>
       <div className="members">
         {household.memberIds.map((id) => (
           <span key={id} className="member">
-            <Avatar member={household.members[id]} /> {household.members[id]?.name ?? 'Member'}
+            <Avatar member={household.members[id]} />{" "}
+            {household.members[id]?.name ?? "Member"}
           </span>
         ))}
       </div>
@@ -130,7 +137,9 @@ function Household_({ household }: { household: Household }) {
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => name !== household.name && renameHousehold(household, name)}
+          onBlur={() =>
+            name !== household.name && renameHousehold(household, name)
+          }
         />
       </label>
     </div>
@@ -139,7 +148,7 @@ function Household_({ household }: { household: Household }) {
 
 function You({ household, uid }: { household: Household; uid: string }) {
   const me = household.members[uid];
-  const [name, setName] = useState(me?.name ?? '');
+  const [name, setName] = useState(me?.name ?? "");
   return (
     <div className="card">
       <h2>You</h2>
@@ -151,20 +160,26 @@ function You({ household, uid }: { household: Household; uid: string }) {
           maxLength={30}
           onChange={(e) => setName(e.target.value)}
           onBlur={() =>
-            name.trim() && name !== me?.name && updateMember(household, uid, { name: name.trim() })
+            name.trim() &&
+            name !== me?.name &&
+            updateMember(household, uid, { name: name.trim() })
           }
         />
       </label>
       <p className="label">Marker colors</p>
       {household.memberIds.map((id) => {
         const member = household.members[id];
-        const who = id === uid ? 'You' : (member?.name ?? 'Member');
+        const who = id === uid ? "You" : (member?.name ?? "Member");
         return (
           <div className="color-row" key={id}>
             <span className="color-who">
               <Avatar member={member} /> {who}
             </span>
-            <div className="swatches" role="radiogroup" aria-label={`${who}: marker color`}>
+            <div
+              className="swatches"
+              role="radiogroup"
+              aria-label={`${who}: marker color`}
+            >
               {MEMBER_COLORS.map((c) => (
                 <button
                   key={c.hex}
@@ -187,8 +202,8 @@ function You({ household, uid }: { household: Household; uid: string }) {
 
 function ZoneOrder({ household }: { household: Household }) {
   const order = household.zoneOrder.ht ?? DEFAULT_ZONE_ORDER.ht ?? [];
-  const [newZone, setNewZone] = useState('');
-  const save = (next: string[]) => updateZoneOrder(household, 'ht', next);
+  const [newZone, setNewZone] = useState("");
+  const save = (next: string[]) => updateZoneOrder(household, "ht", next);
   function move(i: number, d: -1 | 1) {
     const j = i + d;
     if (j < 0 || j >= order.length) return;
@@ -200,13 +215,13 @@ function ZoneOrder({ household }: { household: Household }) {
     <div className="card">
       <h2>Harris Teeter walking order</h2>
       <p className="muted">
-        Aisle order sorts named areas in this order. “{AISLES_TOKEN}” stands for all the numbered
-        aisles. Match it to the way you walk your store.
+        Aisle order sorts named areas in this order. “{AISLES_TOKEN}” stands for
+        all the numbered aisles. Match it to the way you walk your store.
       </p>
       <ol className="zones">
         {order.map((z, i) => (
-          <li key={z} className={z === AISLES_TOKEN ? 'token' : ''}>
-            <span>{z === AISLES_TOKEN ? 'Numbered aisles (1, 2, 3…)' : z}</span>
+          <li key={z} className={z === AISLES_TOKEN ? "token" : ""}>
+            <span>{z === AISLES_TOKEN ? "Numbered aisles (1, 2, 3…)" : z}</span>
             <button
               className="btn small ghost"
               onClick={() => move(i, -1)}
@@ -240,8 +255,9 @@ function ZoneOrder({ household }: { household: Household }) {
         onSubmit={(e) => {
           e.preventDefault();
           const z = newZone.trim();
-          if (z && !order.some((o) => o.toLowerCase() === z.toLowerCase())) save([...order, z]);
-          setNewZone('');
+          if (z && !order.some((o) => o.toLowerCase() === z.toLowerCase()))
+            save([...order, z]);
+          setNewZone("");
         }}
       >
         <label htmlFor="new-zone" className="sr-only">
@@ -259,7 +275,13 @@ function ZoneOrder({ household }: { household: Household }) {
   );
 }
 
-function LeaveButton({ household, uid }: { household: Household; uid: string }) {
+function LeaveButton({
+  household,
+  uid,
+}: {
+  household: Household;
+  uid: string;
+}) {
   const [confirm, setConfirm] = useState(false);
   if (!confirm)
     return (
@@ -290,21 +312,21 @@ function LeaveButton({ household, uid }: { household: Household; uid: string }) 
 function AppVersion() {
   const [status, setStatus] = useState<string | null>(null);
   async function check() {
-    setStatus('Checking…');
+    setStatus("Checking…");
     const result = await checkForUpdate();
     setStatus(
-      result === 'updating'
-        ? 'Updating…'
-        : result === 'latest'
-          ? 'You have the latest version.'
-          : 'Couldn’t check right now. Try again when you’re online.',
+      result === "updating"
+        ? "Updating…"
+        : result === "latest"
+          ? "You have the latest version."
+          : "Couldn’t check right now. Try again when you’re online.",
     );
   }
   return (
     <div className="row-actions version-row">
       <span className="hint">
         Stocked {__APP_VERSION__} · built {__BUILD_ID__} UTC
-        {usingEmulators ? ' · local emulators' : ''}
+        {usingEmulators ? " · local emulators" : ""}
       </span>
       <button className="btn small ghost" onClick={check}>
         Check for updates

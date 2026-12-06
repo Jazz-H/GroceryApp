@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { saveReceipt } from '../data/receipts';
-import { parseReceiptImages, ParseError } from '../data/receiptParser';
-import { formatCents, parsePrice } from '../lib/money';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { saveReceipt } from "../data/receipts";
+import { parseReceiptImages, ParseError } from "../data/receiptParser";
+import { formatCents, parsePrice } from "../lib/money";
 import {
   budgetCrossed,
   checkTotals,
@@ -18,13 +18,13 @@ import {
   TOLERANCE_CENTS,
   type KnownCard,
   type ReceiptDraft,
-} from '../lib/receipts';
-import { useReceipts } from '../data/hooks';
-import { notify } from '../push';
-import { CardSelect } from './CardSelect';
-import type { Household, Item, ReceiptLine, ReceiptStore } from '../types';
-import { DEFAULT_STORE } from '../lib/stores';
-import { Sheet } from './ui';
+} from "../lib/receipts";
+import { useReceipts } from "../data/hooks";
+import { notify } from "../push";
+import { CardSelect } from "./CardSelect";
+import type { Household, Item, ReceiptLine, ReceiptStore } from "../types";
+import { DEFAULT_STORE } from "../lib/stores";
+import { Sheet } from "./ui";
 
 // ---------- Photos with blacked-out boxes ----------
 
@@ -48,19 +48,27 @@ function renderPhoto(photo: Photo, canvas: HTMLCanvasElement, scale: number) {
   const { bitmap, boxes } = photo;
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext("2d")!;
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = "#000";
   for (const b of boxes)
-    ctx.fillRect(b.x * canvas.width, b.y * canvas.height, b.w * canvas.width, b.h * canvas.height);
+    ctx.fillRect(
+      b.x * canvas.width,
+      b.y * canvas.height,
+      b.w * canvas.width,
+      b.h * canvas.height,
+    );
 }
 
 /** Black boxes are burned into the pixels, so the hidden part never leaves the phone. */
 function exportPhoto(photo: Photo): string {
-  const canvas = document.createElement('canvas');
-  const scale = Math.min(1, MAX_SIDE / Math.max(photo.bitmap.width, photo.bitmap.height));
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(
+    1,
+    MAX_SIDE / Math.max(photo.bitmap.width, photo.bitmap.height),
+  );
   renderPhoto(photo, canvas, scale);
-  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
 }
 
 function PhotoEditor({
@@ -89,7 +97,11 @@ function PhotoEditor({
       (window.innerHeight * 0.5) / bitmap.height,
       1,
     );
-    renderPhoto({ ...photo, boxes: preview ? [...photo.boxes, preview] : photo.boxes }, c, scale);
+    renderPhoto(
+      { ...photo, boxes: preview ? [...photo.boxes, preview] : photo.boxes },
+      c,
+      scale,
+    );
   }, [photo, preview]);
 
   function point(e: PointerEvent<HTMLCanvasElement>) {
@@ -99,7 +111,10 @@ function PhotoEditor({
       y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
     };
   }
-  function boxFrom(a: { x: number; y: number }, b: { x: number; y: number }): Box {
+  function boxFrom(
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+  ): Box {
     return {
       x: Math.min(a.x, b.x),
       y: Math.min(a.y, b.y),
@@ -118,7 +133,9 @@ function PhotoEditor({
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current = point(e);
           }}
-          onPointerMove={(e) => drag.current && setPreview(boxFrom(drag.current, point(e)))}
+          onPointerMove={(e) =>
+            drag.current && setPreview(boxFrom(drag.current, point(e)))
+          }
           onPointerUp={(e) => {
             const start = drag.current;
             drag.current = null;
@@ -168,14 +185,14 @@ function MoneyInput({
   useEffect(() => setText((cents / 100).toFixed(2)), [cents]);
   return (
     <input
-      className={`mono ${className ?? ''}`}
+      className={`mono ${className ?? ""}`}
       aria-label={label}
       inputMode="decimal"
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {
-        const neg = text.trim().startsWith('-');
-        const parsed = parsePrice(text.replace('-', ''));
+        const neg = text.trim().startsWith("-");
+        const parsed = parsePrice(text.replace("-", ""));
         if (parsed == null) setText((cents / 100).toFixed(2));
         else onChange(neg ? -parsed : parsed);
       }}
@@ -186,9 +203,14 @@ function MoneyInput({
 // ---------- The flow ----------
 
 type Step =
-  | { kind: 'photos' }
-  | { kind: 'reading' }
-  | { kind: 'review'; draft: ReceiptDraft; remembered: Set<number>; error?: string };
+  | { kind: "photos" }
+  | { kind: "reading" }
+  | {
+      kind: "review";
+      draft: ReceiptDraft;
+      remembered: Set<number>;
+      error?: string;
+    };
 
 export function ReceiptFlow({
   initialStore,
@@ -212,7 +234,7 @@ export function ReceiptFlow({
   intro?: string;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [step, setStep] = useState<Step>({ kind: 'photos' });
+  const [step, setStep] = useState<Step>({ kind: "photos" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const allReceipts = useReceipts(household.id);
@@ -232,7 +254,10 @@ export function ReceiptFlow({
   useEffect(() => {
     openPhotos.current = photos;
   }, [photos]);
-  useEffect(() => () => openPhotos.current.forEach((p) => p.bitmap.close()), []);
+  useEffect(
+    () => () => openPhotos.current.forEach((p) => p.bitmap.close()),
+    [],
+  );
 
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -240,7 +265,11 @@ export function ReceiptFlow({
     const added: Photo[] = [];
     for (const file of Array.from(files)) {
       try {
-        added.push({ id: crypto.randomUUID(), bitmap: await createImageBitmap(file), boxes: [] });
+        added.push({
+          id: crypto.randomUUID(),
+          bitmap: await createImageBitmap(file),
+          boxes: [],
+        });
       } catch {
         setError(`Couldn’t open ${file.name}. Use a JPEG, PNG or screenshot.`);
       }
@@ -250,22 +279,26 @@ export function ReceiptFlow({
 
   async function read() {
     setError(null);
-    setStep({ kind: 'reading' });
+    setStep({ kind: "reading" });
     try {
       const raw = await parseReceiptImages(photos.map(exportPhoto));
       const parsed = fromModel(raw, uid);
       // A card seen before tells us who usually pays with it.
-      const owner = cards.find((c) => c.last4 === parsed.payments?.[0]?.last4)?.owner;
+      const owner = cards.find(
+        (c) => c.last4 === parsed.payments?.[0]?.last4,
+      )?.owner;
       if (owner && parsed.payments?.length === 1) parsed.paidBy = owner;
       // Trust the store Gemini read, unless it couldn't tell: then use the trip's store.
-      if (parsed.store === 'other' && initialStore) parsed.store = initialStore;
+      if (parsed.store === "other" && initialStore) parsed.store = initialStore;
       const { draft, remembered } = matchAll(parsed, items, aliases);
-      setStep({ kind: 'review', draft, remembered });
+      setStep({ kind: "review", draft, remembered });
     } catch (e) {
       setError(
-        e instanceof ParseError ? e.message : `Couldn’t read the receipt: ${(e as Error).message}`,
+        e instanceof ParseError
+          ? e.message
+          : `Couldn’t read the receipt: ${(e as Error).message}`,
       );
-      setStep({ kind: 'photos' });
+      setStep({ kind: "photos" });
     }
   }
 
@@ -273,7 +306,7 @@ export function ReceiptFlow({
     // Start at your default store (Target), rather than "Other store", where no prices are
     // recorded.
     setStep({
-      kind: 'review',
+      kind: "review",
       draft: fromModel({ store: initialStore ?? DEFAULT_STORE }, uid),
       remembered: new Set(),
     });
@@ -286,33 +319,51 @@ export function ReceiptFlow({
     const draft: ReceiptDraft = payments?.length
       ? {
           ...rest,
-          payments: payments.length === 1 ? [{ ...payments[0], cents: rest.totalCents }] : payments,
+          payments:
+            payments.length === 1
+              ? [{ ...payments[0], cents: rest.totalCents }]
+              : payments,
         }
       : rest;
     try {
-      const { priced, checked } = await saveReceipt(household.id, uid, draft, items);
+      const { priced, checked } = await saveReceipt(
+        household.id,
+        uid,
+        draft,
+        items,
+      );
       // Tell the other person, and say if this receipt pushed the month past the budget.
-      void notify(household.id, 'receipt', { store: draft.store, cents: draft.totalCents });
+      void notify(household.id, "receipt", {
+        store: draft.store,
+        cents: draft.totalCents,
+      });
       const month = monthKey(draft.purchasedAt);
       if (month === monthKey(Date.now())) {
         const before = summarizeMonth(allReceipts, month).cents;
-        const pct = budgetCrossed(before, before + draft.totalCents, household.budgetCents);
+        const pct = budgetCrossed(
+          before,
+          before + draft.totalCents,
+          household.budgetCents,
+        );
         if (pct)
-          void notify(household.id, 'budget', {
+          void notify(household.id, "budget", {
             pct,
             cents: before + draft.totalCents,
             budgetCents: household.budgetCents ?? undefined,
-            month: monthLabel(month).split(' ')[0],
+            month: monthLabel(month).split(" ")[0],
           });
       }
-      const parts = [`Saved ${formatCents(draft.totalCents)} at ${receiptStoreName(draft.store)}`];
-      if (priced) parts.push(`${priced} price${priced === 1 ? '' : 's'} updated`);
+      const parts = [
+        `Saved ${formatCents(draft.totalCents)} at ${receiptStoreName(draft.store)}`,
+      ];
+      if (priced)
+        parts.push(`${priced} price${priced === 1 ? "" : "s"} updated`);
       if (checked) parts.push(`${checked} checked off`);
-      onSaved(parts.join(' · '));
+      onSaved(parts.join(" · "));
       onClose();
     } catch (e) {
       setBusy(false);
-      if (step.kind === 'review')
+      if (step.kind === "review")
         setStep({ ...step, error: `Couldn’t save: ${(e as Error).message}` });
     }
   }
@@ -323,16 +374,16 @@ export function ReceiptFlow({
       labelledBy="receipt-title"
       title={
         <h2 id="receipt-title" className="sheet-title-plain">
-          {step.kind === 'review' ? 'Check the receipt' : 'Add a receipt'}
+          {step.kind === "review" ? "Check the receipt" : "Add a receipt"}
         </h2>
       }
     >
-      {step.kind === 'photos' && (
+      {step.kind === "photos" && (
         <>
           {intro && <p className="receipt-intro">{intro}</p>}
           <p className="muted">
-            Take a photo of a paper receipt, or pick screenshots of a Target or Amazon order. Use
-            several photos for a long receipt, top to bottom.
+            Take a photo of a paper receipt, or pick screenshots of a Target or
+            Amazon order. Use several photos for a long receipt, top to bottom.
           </p>
           <input
             ref={fileInput}
@@ -342,14 +393,15 @@ export function ReceiptFlow({
             hidden
             onChange={(e) => {
               addFiles(e.target.files);
-              e.target.value = '';
+              e.target.value = "";
             }}
           />
           {photos.length > 0 && (
             <p className="privacy">
-              <b>Hide anything private:</b> drag across a member number or anything else you don’t
-              want sent to Google. The black box is burned into the photo before it leaves your
-              phone. Receipts only print a card’s last 4 digits; Stocked keeps those so you can see
+              <b>Hide anything private:</b> drag across a member number or
+              anything else you don’t want sent to Google. The black box is
+              burned into the photo before it leaves your phone. Receipts only
+              print a card’s last 4 digits; Stocked keeps those so you can see
               which card paid.
             </p>
           )}
@@ -359,7 +411,9 @@ export function ReceiptFlow({
               photo={p}
               index={i}
               onBoxes={(boxes) =>
-                setPhotos((all) => all.map((x) => (x.id === p.id ? { ...x, boxes } : x)))
+                setPhotos((all) =>
+                  all.map((x) => (x.id === p.id ? { ...x, boxes } : x)),
+                )
               }
               onRemove={() => {
                 p.bitmap.close();
@@ -378,11 +432,11 @@ export function ReceiptFlow({
             </button>
             <span className="spacer" />
             <button
-              className={`btn ${photos.length ? 'ghost' : 'primary'}`}
+              className={`btn ${photos.length ? "ghost" : "primary"}`}
               onClick={() => fileInput.current?.click()}
               disabled={photos.length >= 6}
             >
-              {photos.length ? 'Add another photo' : 'Choose photo'}
+              {photos.length ? "Add another photo" : "Choose photo"}
             </button>
             {photos.length > 0 && (
               <button className="btn primary" onClick={read}>
@@ -393,7 +447,7 @@ export function ReceiptFlow({
         </>
       )}
 
-      {step.kind === 'reading' && (
+      {step.kind === "reading" && (
         <div className="reading" role="status">
           <div className="spinner" aria-hidden="true" />
           <p>Reading the receipt…</p>
@@ -401,7 +455,7 @@ export function ReceiptFlow({
         </div>
       )}
 
-      {step.kind === 'review' && (
+      {step.kind === "review" && (
         <Review
           household={household}
           items={items}
@@ -419,7 +473,7 @@ export function ReceiptFlow({
   );
 }
 
-const STORE_OPTIONS: ReceiptStore[] = ['ht', 'target', 'amazon', 'other'];
+const STORE_OPTIONS: ReceiptStore[] = ["ht", "target", "amazon", "other"];
 
 function Review({
   household,
@@ -454,7 +508,8 @@ function Review({
     () =>
       [...items].sort(
         (a, b) =>
-          Number(b.status === 'open') - Number(a.status === 'open') || a.name.localeCompare(b.name),
+          Number(b.status === "open") - Number(a.status === "open") ||
+          a.name.localeCompare(b.name),
       ),
     [items],
   );
@@ -489,10 +544,13 @@ function Review({
         </label>
         <label>
           Paid by
-          <select value={draft.paidBy} onChange={(e) => set({ paidBy: e.target.value })}>
+          <select
+            value={draft.paidBy}
+            onChange={(e) => set({ paidBy: e.target.value })}
+          >
             {household.memberIds.map((id) => (
               <option key={id} value={id}>
-                {household.members[id]?.name ?? 'Member'}
+                {household.members[id]?.name ?? "Member"}
               </option>
             ))}
           </select>
@@ -501,16 +559,17 @@ function Review({
           Card
           {(draft.payments?.length ?? 0) > 1 ? (
             <span className="mono">
-              {draft.payments!.map((p) => `•${p.last4 || p.card}`).join(' + ')}
+              {draft.payments!.map((p) => `•${p.last4 || p.card}`).join(" + ")}
             </span>
           ) : (
             <CardSelect
               id="receipt-card"
               cards={cards}
-              value={draft.payments?.[0]?.last4 ?? ''}
+              value={draft.payments?.[0]?.last4 ?? ""}
               valueName={draft.payments?.[0]?.card}
               onChange={(c) => {
-                const owner = c && cards.find((k) => k.last4 === c.last4)?.owner;
+                const owner =
+                  c && cards.find((k) => k.last4 === c.last4)?.owner;
                 set({
                   payments: singlePayment(c, draft.totalCents),
                   ...(owner ? { paidBy: owner } : {}),
@@ -521,26 +580,31 @@ function Review({
         </label>
       </div>
 
-      <div className={`totals-check ${check.ok ? 'ok' : 'warn'}`} role="status">
+      <div className={`totals-check ${check.ok ? "ok" : "warn"}`} role="status">
         {check.ok ? (
           <>
-            ✓ Adds up: {draft.lines.length} lines {formatCents(check.linesCents)}
-            {draft.taxCents ? ` + tax ${formatCents(draft.taxCents)}` : ''} ={' '}
-            {formatCents(draft.totalCents)}
+            ✓ Adds up: {draft.lines.length} lines{" "}
+            {formatCents(check.linesCents)}
+            {draft.taxCents
+              ? ` + tax ${formatCents(draft.taxCents)}`
+              : ""} = {formatCents(draft.totalCents)}
           </>
         ) : draft.lines.length === 0 ? (
           <>Add the lines from the receipt, then the tax and total.</>
         ) : check.linesCents <= 0 ? (
-          <>Enter what each line cost, then the total from the bottom of the receipt.</>
+          <>
+            Enter what each line cost, then the total from the bottom of the
+            receipt.
+          </>
         ) : draft.totalCents <= 0 ? (
           <>Enter the total from the bottom of the receipt.</>
         ) : (
           <>
             Doesn’t add up yet.
             {Math.abs(check.subtotalGap) > TOLERANCE_CENTS &&
-              ` The lines come to ${formatCents(check.linesCents)}, ${formatCents(Math.abs(check.subtotalGap))} ${check.subtotalGap > 0 ? 'more' : 'less'} than the subtotal: a line may be missing or misread.`}
+              ` The lines come to ${formatCents(check.linesCents)}, ${formatCents(Math.abs(check.subtotalGap))} ${check.subtotalGap > 0 ? "more" : "less"} than the subtotal: a line may be missing or misread.`}
             {Math.abs(check.totalGap) > TOLERANCE_CENTS &&
-              ` Subtotal plus tax is ${formatCents(Math.abs(check.totalGap))} ${check.totalGap > 0 ? 'more' : 'less'} than the total.`}{' '}
+              ` Subtotal plus tax is ${formatCents(Math.abs(check.totalGap))} ${check.totalGap > 0 ? "more" : "less"} than the total.`}{" "}
             You can still save it.
           </>
         )}
@@ -553,7 +617,7 @@ function Review({
           <span>Paid</span>
         </div>
         {draft.lines.map((l, i) => (
-          <div className={`rline${l.itemId ? ' matched' : ''}`} key={i}>
+          <div className={`rline${l.itemId ? " matched" : ""}`} key={i}>
             <input
               aria-label={`Line ${i + 1} name`}
               value={l.name}
@@ -565,7 +629,9 @@ function Review({
               inputMode="numeric"
               value={l.qty}
               onChange={(e) =>
-                setLine(i, { qty: Math.min(999, Math.max(1, Number(e.target.value) || 1)) })
+                setLine(i, {
+                  qty: Math.min(999, Math.max(1, Number(e.target.value) || 1)),
+                })
               }
             />
             <MoneyInput
@@ -579,22 +645,28 @@ function Review({
                 <span className="sr-only">Line {i + 1} matches list item</span>
                 <span aria-hidden="true">→</span>
                 <select
-                  value={l.itemId ?? ''}
-                  onChange={(e) => setLine(i, { itemId: e.target.value || null })}
+                  value={l.itemId ?? ""}
+                  onChange={(e) =>
+                    setLine(i, { itemId: e.target.value || null })
+                  }
                 >
                   <option value="">Not on our list</option>
                   {options.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}
-                      {it.status === 'open' ? '' : ' (checked)'}
+                      {it.status === "open" ? "" : " (checked)"}
                     </option>
                   ))}
                 </select>
-                {remembered.has(i) && l.itemId && <span className="tag">remembered</span>}
+                {remembered.has(i) && l.itemId && (
+                  <span className="tag">remembered</span>
+                )}
               </label>
               <button
                 className="rline-x"
-                onClick={() => set({ lines: draft.lines.filter((_, j) => j !== i) })}
+                onClick={() =>
+                  set({ lines: draft.lines.filter((_, j) => j !== i) })
+                }
                 aria-label={`Remove line ${i + 1}`}
                 title="Remove line"
               >
@@ -606,7 +678,12 @@ function Review({
         <button
           className="btn small ghost add-line"
           onClick={() =>
-            set({ lines: [...draft.lines, { raw: '', name: '', qty: 1, cents: 0, itemId: null }] })
+            set({
+              lines: [
+                ...draft.lines,
+                { raw: "", name: "", qty: 1, cents: 0, itemId: null },
+              ],
+            })
           }
         >
           + Add line
@@ -624,7 +701,11 @@ function Review({
         </label>
         <label>
           Tax
-          <MoneyInput label="Tax" cents={draft.taxCents} onChange={(c) => set({ taxCents: c })} />
+          <MoneyInput
+            label="Tax"
+            cents={draft.taxCents}
+            onChange={(c) => set({ taxCents: c })}
+          />
         </label>
         <label>
           Saved
@@ -645,12 +726,14 @@ function Review({
         </label>
       </div>
 
-      <p className={`hint${matchedCount && draft.store === 'other' ? ' store-warn' : ''}`}>
+      <p
+        className={`hint${matchedCount && draft.store === "other" ? " store-warn" : ""}`}
+      >
         {!matchedCount
-          ? 'Match lines to items on your list to record what you paid and check them off.'
-          : draft.store === 'other'
-            ? `Prices aren’t saved for “Other store”. Pick Harris Teeter, Target or Amazon above to record what you paid. Saving still checks off the ${matchedCount} matched item${matchedCount === 1 ? '' : 's'}.`
-            : `Saving updates the price on ${matchedCount} matched item${matchedCount === 1 ? '' : 's'} at ${receiptStoreName(draft.store)}, checks off any still on the list, and remembers each match for next time.`}
+          ? "Match lines to items on your list to record what you paid and check them off."
+          : draft.store === "other"
+            ? `Prices aren’t saved for “Other store”. Pick Harris Teeter, Target or Amazon above to record what you paid. Saving still checks off the ${matchedCount} matched item${matchedCount === 1 ? "" : "s"}.`
+            : `Saving updates the price on ${matchedCount} matched item${matchedCount === 1 ? "" : "s"} at ${receiptStoreName(draft.store)}, checks off any still on the list, and remembers each match for next time.`}
       </p>
 
       {error && (

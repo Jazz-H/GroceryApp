@@ -1,4 +1,4 @@
-import { formatCents } from './money';
+import { formatCents } from "./money";
 import {
   monthKey,
   monthLabel,
@@ -6,11 +6,11 @@ import {
   shiftWeek,
   unitCents,
   weekLabel,
-} from './receipts';
-import { normalizeName } from './text';
-import type { Receipt, ReceiptStore } from '../types';
+} from "./receipts";
+import { normalizeName } from "./text";
+import type { Receipt, ReceiptStore } from "../types";
 
-export type ReportKind = 'week' | 'month';
+export type ReportKind = "week" | "month";
 
 export interface ReportPeriod {
   kind: ReportKind;
@@ -28,9 +28,9 @@ export interface ReportPeriod {
 /** A week, Monday to Sunday, from its Monday. */
 export function weekPeriod(start: number): ReportPeriod {
   return {
-    kind: 'week',
+    kind: "week",
     title: `Week of ${weekLabel(start)}`,
-    prevName: 'the week before',
+    prevName: "the week before",
     start,
     end: shiftWeek(start, 1),
     prevStart: shiftWeek(start, -1),
@@ -40,13 +40,15 @@ export function weekPeriod(start: number): ReportPeriod {
 
 /** A calendar month, from its key ("2026-10"). */
 export function monthPeriod(key: string): ReportPeriod {
-  const [y, m] = key.split('-').map(Number);
+  const [y, m] = key.split("-").map(Number);
   const start = new Date(y, m - 1, 1).getTime();
   const prevStart = new Date(y, m - 2, 1).getTime();
   return {
-    kind: 'month',
+    kind: "month",
     title: monthLabel(key),
-    prevName: new Date(prevStart).toLocaleDateString('en-US', { month: 'long' }),
+    prevName: new Date(prevStart).toLocaleDateString("en-US", {
+      month: "long",
+    }),
     start,
     end: new Date(y, m, 1).getTime(),
     prevStart,
@@ -93,13 +95,21 @@ export interface PeriodReport {
 }
 
 const sorted = <K>(m: Map<K, number>): Slice<K>[] =>
-  [...m].map(([key, cents]) => ({ key, cents })).sort((a, b) => b.cents - a.cents);
-const add = <K>(m: Map<K, number>, k: K, v: number) => m.set(k, (m.get(k) ?? 0) + v);
-const lineKey = (l: Receipt['lines'][number]) => l.itemKey || normalizeName(l.name || l.raw);
+  [...m]
+    .map(([key, cents]) => ({ key, cents }))
+    .sort((a, b) => b.cents - a.cents);
+const add = <K>(m: Map<K, number>, k: K, v: number) =>
+  m.set(k, (m.get(k) ?? 0) + v);
+const lineKey = (l: Receipt["lines"][number]) =>
+  l.itemKey || normalizeName(l.name || l.raw);
 
 /** Everything in a week's or month's report: totals, where it went, top items, price moves. */
-export function buildReport(receipts: Receipt[], period: ReportPeriod): PeriodReport {
-  const inPeriod = (r: Receipt) => r.purchasedAt >= period.start && r.purchasedAt < period.end;
+export function buildReport(
+  receipts: Receipt[],
+  period: ReportPeriod,
+): PeriodReport {
+  const inPeriod = (r: Receipt) =>
+    r.purchasedAt >= period.start && r.purchasedAt < period.end;
   const byStore = new Map<ReceiptStore, number>();
   const tripsByStore = new Map<ReceiptStore, number>();
   const byPerson = new Map<string, number>();
@@ -110,7 +120,7 @@ export function buildReport(receipts: Receipt[], period: ReportPeriod): PeriodRe
   let tipsCents = 0;
   let savingsCents = 0;
   let monthCents = 0;
-  let biggest: PeriodReport['biggest'] = null;
+  let biggest: PeriodReport["biggest"] = null;
 
   for (const r of receipts) {
     if (monthKey(r.purchasedAt) === period.month) monthCents += r.totalCents;
@@ -121,7 +131,7 @@ export function buildReport(receipts: Receipt[], period: ReportPeriod): PeriodRe
     savingsCents += r.savingsCents;
     add(byStore, r.store, r.totalCents);
     add(byPerson, r.paidBy, r.totalCents);
-    if (r.kind === 'tip') {
+    if (r.kind === "tip") {
       tipsCents += r.totalCents;
       continue;
     }
@@ -164,7 +174,13 @@ export function buildReport(receipts: Receipt[], period: ReportPeriod): PeriodRe
       if (Math.abs(change) < 0.05) continue;
       const cur = moves.get(k);
       if (!cur || Math.abs(change) > Math.abs(cur.change))
-        moves.set(k, { name: l.name || l.raw, store: r.store, from: before.unit, to, change });
+        moves.set(k, {
+          name: l.name || l.raw,
+          store: r.store,
+          from: before.unit,
+          to,
+          change,
+        });
     }
   }
 
@@ -189,12 +205,20 @@ export function buildReport(receipts: Receipt[], period: ReportPeriod): PeriodRe
 
 const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
 const day = (ms: number) =>
-  new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  new Date(ms).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
 /** Plain-language takeaways, most useful first. */
 export function insights(
   r: PeriodReport,
-  opts: { budgetCents: number | null; names: Record<string, string>; now?: number },
+  opts: {
+    budgetCents: number | null;
+    names: Record<string, string>;
+    now?: number;
+  },
 ): string[] {
   const out: string[] = [];
   const { period } = r;
@@ -204,17 +228,17 @@ export function insights(
     const diff = r.cents - r.prevCents;
     if (Math.abs(diff) >= 100)
       out.push(
-        `You spent ${formatCents(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${period.prevName} (${diff > 0 ? 'up' : 'down'} ${pct(diff / r.prevCents)}).`,
+        `You spent ${formatCents(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than ${period.prevName} (${diff > 0 ? "up" : "down"} ${pct(diff / r.prevCents)}).`,
       );
     else out.push(`About the same as ${period.prevName}.`);
   } else if (r.cents > 0)
     out.push(
-      `Nothing was recorded ${period.kind === 'month' ? 'in ' : ''}${period.prevName} to compare with.`,
+      `Nothing was recorded ${period.kind === "month" ? "in " : ""}${period.prevName} to compare with.`,
     );
 
   const budget = opts.budgetCents;
   if (budget) {
-    if (period.kind === 'month') {
+    if (period.kind === "month") {
       out.push(
         r.cents > budget
           ? `You went ${formatCents(r.cents - budget)} over your ${formatCents(budget)} budget.`
@@ -224,7 +248,7 @@ export function insights(
       const d = new Date(now);
       const days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       const pace = Math.round((r.monthCents / d.getDate()) * days);
-      const name = monthLabel(period.month).split(' ')[0];
+      const name = monthLabel(period.month).split(" ")[0];
       out.push(
         `At this pace ${name} ends around ${formatCents(pace)}, ${
           pace > budget
@@ -233,7 +257,7 @@ export function insights(
         } your ${formatCents(budget)} budget.`,
       );
     } else {
-      const name = monthLabel(period.month).split(' ')[0];
+      const name = monthLabel(period.month).split(" ")[0];
       out.push(
         `${name} so far: ${formatCents(r.monthCents)} of your ${formatCents(budget)} budget.`,
       );
@@ -241,11 +265,13 @@ export function insights(
   }
 
   if (r.trips > 0) {
-    const where = r.tripsByStore.map((s) => `${s.cents} to ${receiptStoreName(s.key)}`);
+    const where = r.tripsByStore.map(
+      (s) => `${s.cents} to ${receiptStoreName(s.key)}`,
+    );
     out.push(
       r.trips === 1
         ? `1 trip, to ${receiptStoreName(r.tripsByStore[0].key)}.`
-        : `${r.trips} trips: ${where.join(', ')}.`,
+        : `${r.trips} trips: ${where.join(", ")}.`,
     );
   }
   if (r.biggest && r.trips > 1)
@@ -255,21 +281,26 @@ export function insights(
   if (r.topItems[0])
     out.push(
       `Most spent on: ${r.topItems[0].name} (${formatCents(r.topItems[0].cents)}${
-        r.topItems[0].qty > 1 ? `, ${r.topItems[0].qty} bought` : ''
+        r.topItems[0].qty > 1 ? `, ${r.topItems[0].qty} bought` : ""
       }).`,
     );
   const move = r.priceMoves[0];
   if (move)
     out.push(
-      `${move.name} went ${move.change > 0 ? 'up' : 'down'} ${pct(move.change)} at ${receiptStoreName(move.store)} (${formatCents(move.from)} → ${formatCents(move.to)}).`,
+      `${move.name} went ${move.change > 0 ? "up" : "down"} ${pct(move.change)} at ${receiptStoreName(move.store)} (${formatCents(move.from)} → ${formatCents(move.to)}).`,
     );
-  if (r.savingsCents > 0) out.push(`Sales and coupons saved you ${formatCents(r.savingsCents)}.`);
-  if (r.tipsCents > 0) out.push(`${formatCents(r.tipsCents)} went to shopper tips.`);
+  if (r.savingsCents > 0)
+    out.push(`Sales and coupons saved you ${formatCents(r.savingsCents)}.`);
+  if (r.tipsCents > 0)
+    out.push(`${formatCents(r.tipsCents)} went to shopper tips.`);
   if (r.byPerson.length > 1 && r.cents > 0)
     out.push(
       r.byPerson
-        .map((p) => `${opts.names[p.key] ?? 'A former member'} paid ${pct(p.cents / r.cents)}`)
-        .join(', ') + '.',
+        .map(
+          (p) =>
+            `${opts.names[p.key] ?? "A former member"} paid ${pct(p.cents / r.cents)}`,
+        )
+        .join(", ") + ".",
     );
   return out;
 }

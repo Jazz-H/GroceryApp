@@ -1,13 +1,23 @@
-import { useMemo, useState } from 'react';
-import { useReceipts } from '../data/hooks';
-import { deleteItems, saveItem } from '../data/items';
-import { timeAgo } from '../lib/activity';
-import { allLists, listName } from '../lib/lists';
-import { CATEGORIES, categoryName, guessCategory, isCategoryId } from '../lib/categories';
-import { formatCents, parsePrice } from '../lib/money';
-import { latestByStore, priceHistory, priceTrends, receiptStoreName } from '../lib/receipts';
-import { PriceChart } from './PriceChart';
-import { STORES, storeDef } from '../lib/stores';
+import { useMemo, useState } from "react";
+import { useReceipts } from "../data/hooks";
+import { deleteItems, saveItem } from "../data/items";
+import { timeAgo } from "../lib/activity";
+import { allLists, listName } from "../lib/lists";
+import {
+  CATEGORIES,
+  categoryName,
+  guessCategory,
+  isCategoryId,
+} from "../lib/categories";
+import { formatCents, parsePrice } from "../lib/money";
+import {
+  latestByStore,
+  priceHistory,
+  priceTrends,
+  receiptStoreName,
+} from "../lib/receipts";
+import { PriceChart } from "./PriceChart";
+import { STORES, storeDef } from "../lib/stores";
 import {
   cheapestPerUnit,
   formatSize,
@@ -15,9 +25,16 @@ import {
   parseSize,
   unitPrice,
   type UnitPrice,
-} from '../lib/units';
-import type { CategoryId, Household, Item, ListId, StoreId, StoreInfo } from '../types';
-import { markerStyle, Sheet } from './ui';
+} from "../lib/units";
+import type {
+  CategoryId,
+  Household,
+  Item,
+  ListId,
+  StoreId,
+  StoreInfo,
+} from "../types";
+import { markerStyle, Sheet } from "./ui";
 
 interface StoreDraft {
   on: boolean;
@@ -27,19 +44,19 @@ interface StoreDraft {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  vic: 'VIC price',
-  regular: 'Regular price',
-  paid: 'Paid, from a receipt',
-  manual: 'Typed in',
+  vic: "VIC price",
+  regular: "Regular price",
+  paid: "Paid, from a receipt",
+  manual: "Typed in",
 };
 
 function draftFor(item: Item, store: StoreId): StoreDraft {
   const info = item.storeInfo[store];
   return {
     on: item.stores.includes(store),
-    price: info?.price ? (info.price.cents / 100).toFixed(2) : '',
-    aisle: info?.aisle?.label ?? '',
-    size: info?.size ?? '',
+    price: info?.price ? (info.price.cents / 100).toFixed(2) : "",
+    aisle: info?.aisle?.label ?? "",
+    size: info?.size ?? "",
   };
 }
 
@@ -60,7 +77,10 @@ export function ItemSheet({
   onClose: () => void;
 }) {
   const receipts = useReceipts(household.id);
-  const allPoints = useMemo(() => priceHistory(receipts, item, 60), [receipts, item]);
+  const allPoints = useMemo(
+    () => priceHistory(receipts, item, 60),
+    [receipts, item],
+  );
   const history = allPoints.slice(0, 8);
   const trends = useMemo(() => priceTrends(allPoints), [allPoints]);
   const best = latestByStore(history);
@@ -70,14 +90,15 @@ export function ItemSheet({
   const [list, setList] = useState<ListId>(item.list);
   const [main, setMain] = useState<StoreId>(item.stores[0]);
   // '' means "let the app guess from the name".
-  const [category, setCategory] = useState<CategoryId | ''>(item.category ?? '');
-  const [substitute, setSubstitute] = useState(item.substitute ?? '');
+  const [category, setCategory] = useState<CategoryId | "">(
+    item.category ?? "",
+  );
+  const [substitute, setSubstitute] = useState(item.substitute ?? "");
   const [drafts, setDrafts] = useState<Record<StoreId, StoreDraft>>(
     () =>
-      Object.fromEntries(STORES.map((s) => [s.id, draftFor(item, s.id)])) as Record<
-        StoreId,
-        StoreDraft
-      >,
+      Object.fromEntries(
+        STORES.map((s) => [s.id, draftFor(item, s.id)]),
+      ) as Record<StoreId, StoreDraft>,
   );
   const [error, setError] = useState<string | null>(null);
   // An error is about what was on screen when Save was tapped. Any edit clears it.
@@ -97,11 +118,16 @@ export function ItemSheet({
   const units: Partial<Record<StoreId, UnitPrice>> = {};
   for (const s of STORES) {
     const d = drafts[s.id];
-    const u = d.on ? unitPrice(parsePrice(d.price) ?? undefined, parseSize(d.size)) : null;
+    const u = d.on
+      ? unitPrice(parsePrice(d.price) ?? undefined, parseSize(d.size))
+      : null;
     if (u) units[s.id] = u;
   }
   const cheapest = cheapestPerUnit(
-    STORES.filter((s) => units[s.id]).map((s) => ({ store: s.id, unit: units[s.id]! })),
+    STORES.filter((s) => units[s.id]).map((s) => ({
+      store: s.id,
+      unit: units[s.id]!,
+    })),
   );
 
   const author = household.members[item.createdBy];
@@ -118,8 +144,8 @@ export function ItemSheet({
 
   async function save() {
     const stores = STORES.map((s) => s.id).filter((id) => drafts[id].on);
-    if (!stores.length) return fail('Pick at least one store.');
-    if (!name.trim()) return fail('The item needs a name.');
+    if (!stores.length) return fail("Pick at least one store.");
+    if (!name.trim()) return fail("The item needs a name.");
     const ordered: StoreId[] = stores.includes(main)
       ? [main, ...stores.filter((s) => s !== main)]
       : stores;
@@ -135,7 +161,9 @@ export function ItemSheet({
             `Check the ${STORES.find((s) => s.id === id)!.name} price. Use a number like 3.99.`,
           );
         info.price =
-          before?.price?.cents === cents ? before.price : { cents, kind: 'manual', at: Date.now() };
+          before?.price?.cents === cents
+            ? before.price
+            : { cents, kind: "manual", at: Date.now() };
       }
       if (d.size.trim()) {
         const size = parseSize(d.size);
@@ -147,7 +175,10 @@ export function ItemSheet({
       }
       if (d.aisle.trim()) {
         const label = d.aisle.trim().slice(0, 30);
-        info.aisle = before?.aisle?.label === label ? before.aisle : { label, source: 'manual' };
+        info.aisle =
+          before?.aisle?.label === label
+            ? before.aisle
+            : { label, source: "manual" };
       }
       storeInfo[id] = info;
     }
@@ -197,16 +228,22 @@ export function ItemSheet({
         aria-labelledby="item-title"
       />
       <p className="sheet-sub" id="item-title">
-        Added by {author?.name ?? 'someone'} · {timeAgo(item.createdAt)}
+        Added by {author?.name ?? "someone"} · {timeAgo(item.createdAt)}
       </p>
 
       <div className="sheet-row">
         <div className="stepper" role="group" aria-label="Quantity">
-          <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Fewer">
+          <button
+            onClick={() => setQty((q) => Math.max(1, q - 1))}
+            aria-label="Fewer"
+          >
             −
           </button>
           <span className="mono">{qty}</span>
-          <button onClick={() => setQty((q) => Math.min(999, q + 1))} aria-label="More">
+          <button
+            onClick={() => setQty((q) => Math.min(999, q + 1))}
+            aria-label="More"
+          >
             +
           </button>
         </div>
@@ -225,10 +262,16 @@ export function ItemSheet({
           </select>
         ) : (
           <div className="segmented small" role="group" aria-label="List">
-            <button aria-pressed={list === 'grocery'} onClick={() => setList('grocery')}>
+            <button
+              aria-pressed={list === "grocery"}
+              onClick={() => setList("grocery")}
+            >
               Grocery
             </button>
-            <button aria-pressed={list === 'nice'} onClick={() => setList('nice')}>
+            <button
+              aria-pressed={list === "nice"}
+              onClick={() => setList("nice")}
+            >
               Nice-to-have
             </button>
           </div>
@@ -246,7 +289,7 @@ export function ItemSheet({
           const info = item.storeInfo[s.id];
           return (
             <div
-              className={`store-line${d.on ? '' : ' off'}${s.id === focusStore ? ' focus' : ''}`}
+              className={`store-line${d.on ? "" : " off"}${s.id === focusStore ? " focus" : ""}`}
               key={s.id}
             >
               <label className="store-name" htmlFor={`on-${s.id}`}>
@@ -276,7 +319,7 @@ export function ItemSheet({
               <input
                 id={`aisle-${s.id}`}
                 aria-label={`${s.name} aisle`}
-                placeholder={s.hasAisles ? 'Aisle' : 'No aisles'}
+                placeholder={s.hasAisles ? "Aisle" : "No aisles"}
                 disabled={!s.hasAisles}
                 value={d.aisle}
                 onChange={(e) => patch(s.id, { aisle: e.target.value })}
@@ -296,11 +339,15 @@ export function ItemSheet({
                 )}
                 {info?.price && (
                   <span>
-                    {KIND_LABEL[info.price.kind]} · {formatCents(info.price.cents)} ·{' '}
-                    {timeAgo(info.price.at)}
+                    {KIND_LABEL[info.price.kind]} ·{" "}
+                    {formatCents(info.price.cents)} · {timeAgo(info.price.at)}
                   </span>
                 )}
-                {units[s.id] && <span className="unit-price">{formatUnitPrice(units[s.id]!)}</span>}
+                {units[s.id] && (
+                  <span className="unit-price">
+                    {formatUnitPrice(units[s.id]!)}
+                  </span>
+                )}
               </span>
             </div>
           );
@@ -309,9 +356,9 @@ export function ItemSheet({
 
       {cheapest && (
         <p className="unit-best">
-          <b>{storeDef(cheapest.store).name}</b> is {cheapest.pctCheaper}% cheaper per{' '}
-          {units[cheapest.store]!.per === 'each' ? 'item' : 'ounce'} than{' '}
-          {storeDef(cheapest.runnerUp).name}.
+          <b>{storeDef(cheapest.store).name}</b> is {cheapest.pctCheaper}%
+          cheaper per {units[cheapest.store]!.per === "each" ? "item" : "ounce"}{" "}
+          than {storeDef(cheapest.runnerUp).name}.
         </p>
       )}
 
@@ -322,9 +369,10 @@ export function ItemSheet({
           </h3>
           {best.length > 1 && (
             <p className="history-best">
-              Cheapest last time: <b>{receiptStoreName(best[0].store)}</b>{' '}
-              {formatCents(best[0].unitCents)} (vs {receiptStoreName(best[1].store)}{' '}
-              {formatCents(best[1].unitCents)})
+              Cheapest last time: <b>{receiptStoreName(best[0].store)}</b>{" "}
+              {formatCents(best[0].unitCents)} (vs{" "}
+              {receiptStoreName(best[1].store)} {formatCents(best[1].unitCents)}
+              )
             </p>
           )}
           <PriceChart points={allPoints} trends={trends} />
@@ -333,7 +381,10 @@ export function ItemSheet({
               <li key={i}>
                 <span>{receiptStoreName(p.store)}</span>
                 <span className="muted">
-                  {new Date(p.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  {new Date(p.at).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
                 <span className="mono">{formatCents(p.unitCents)}</span>
               </li>
@@ -358,7 +409,9 @@ export function ItemSheet({
         <select
           id="item-category"
           value={category}
-          onChange={(e) => setCategory(isCategoryId(e.target.value) ? e.target.value : '')}
+          onChange={(e) =>
+            setCategory(isCategoryId(e.target.value) ? e.target.value : "")
+          }
         >
           <option value="">Auto: {categoryName(guessCategory(name))}</option>
           {CATEGORIES.map((c) => (
@@ -390,7 +443,10 @@ export function ItemSheet({
         {confirmDelete ? (
           <>
             <span className="muted">Remove {item.name}?</span>
-            <button className="btn ghost" onClick={() => setConfirmDelete(false)}>
+            <button
+              className="btn ghost"
+              onClick={() => setConfirmDelete(false)}
+            >
               Keep
             </button>
             <button className="btn danger" onClick={remove}>
@@ -399,7 +455,10 @@ export function ItemSheet({
           </>
         ) : (
           <>
-            <button className="btn link danger-text" onClick={() => setConfirmDelete(true)}>
+            <button
+              className="btn link danger-text"
+              onClick={() => setConfirmDelete(true)}
+            >
               Remove
             </button>
             <span className="spacer" />

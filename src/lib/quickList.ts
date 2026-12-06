@@ -1,7 +1,7 @@
-import type { CatalogEntry, Item, StoreId } from '../types';
-import { DEFAULT_STORE } from './stores';
-import { normalizeName } from './text';
-import { catalogKey } from './usuals';
+import type { CatalogEntry, Item, StoreId } from "../types";
+import { DEFAULT_STORE } from "./stores";
+import { normalizeName } from "./text";
+import { catalogKey } from "./usuals";
 
 export interface QuickEntry {
   key: string;
@@ -22,21 +22,22 @@ export interface QuickEntry {
 export function quickEntries(
   catalog: CatalogEntry[],
   items: Item[],
-  store: StoreId | 'all',
-  query = '',
+  store: StoreId | "all",
+  query = "",
 ): QuickEntry[] {
   const open = new Set(
     items
-      .filter((i) => i.list === 'grocery' && i.status !== 'checked')
+      .filter((i) => i.list === "grocery" && i.status !== "checked")
       .map((i) => catalogKey(i.name)),
   );
   const q = normalizeName(query);
   return catalog
     .filter((c) => c.key && c.name)
-    .filter((c) => store === 'all' || c.stores.includes(store))
+    .filter((c) => store === "all" || c.stores.includes(store))
     .filter((c) => !q || normalizeName(c.name).includes(q))
     .map((c) => {
-      const at: StoreId = store === 'all' ? (c.stores[0] ?? DEFAULT_STORE) : store;
+      const at: StoreId =
+        store === "all" ? (c.stores[0] ?? DEFAULT_STORE) : store;
       return {
         key: c.key,
         name: c.name,

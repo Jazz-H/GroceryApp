@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { formatCents } from '../lib/money';
+import { useState } from "react";
+import { formatCents } from "../lib/money";
 import {
   monthKey,
   monthLabel,
@@ -11,18 +11,18 @@ import {
   weekLabel,
   weekRecap,
   weekStart,
-} from '../lib/receipts';
-import type { Household, Receipt, ReceiptStore } from '../types';
-import { CloseIcon } from './icons';
-import { Button } from './ui/button';
+} from "../lib/receipts";
+import type { Household, Receipt, ReceiptStore } from "../types";
+import { CloseIcon } from "./icons";
+import { Button } from "./ui/button";
 
-const KEYS = { month: 'fb.recapSeen', week: 'fb.weekRecapSeen' };
+const KEYS = { month: "fb.recapSeen", week: "fb.weekRecapSeen" };
 
-function seen(kind: 'week' | 'month'): string {
+function seen(kind: "week" | "month"): string {
   try {
-    return localStorage.getItem(KEYS[kind]) ?? '';
+    return localStorage.getItem(KEYS[kind]) ?? "";
   } catch {
-    return '';
+    return "";
   }
 }
 
@@ -40,7 +40,7 @@ interface View {
 
 const storeLine = (store: ReceiptStore | null, cents: number) =>
   store ? [`most at ${receiptStoreName(store)} (${formatCents(cents)})`] : [];
-const receiptsLine = (n: number) => `${n} ${n === 1 ? 'receipt' : 'receipts'}`;
+const receiptsLine = (n: number) => `${n} ${n === 1 ? "receipt" : "receipts"}`;
 
 function monthView(household: Household, receipts: Receipt[], now: Date): View {
   const last = shiftMonth(monthKey(now.getTime()), -1);
@@ -48,7 +48,7 @@ function monthView(household: Household, receipts: Receipt[], now: Date): View {
   const budget = household.budgetCents;
   return {
     period: last,
-    title: `${monthLabel(last).split(' ')[0]} recap`,
+    title: `${monthLabel(last).split(" ")[0]} recap`,
     cents: r.cents,
     details: [
       receiptsLine(r.receipts),
@@ -80,11 +80,13 @@ function weekView(household: Household, receipts: Receipt[], now: Date): View {
       receiptsLine(r.receipts),
       ...storeLine(r.topStore, r.topCents),
       ...(r.prevCents && diff
-        ? [`${formatCents(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the week before`]
+        ? [
+            `${formatCents(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than the week before`,
+          ]
         : []),
       ...(budget
         ? [
-            `${monthLabel(month).split(' ')[0]} so far: ${formatCents(
+            `${monthLabel(month).split(" ")[0]} so far: ${formatCents(
               monthRecap(receipts, month).cents,
             )} of ${formatCents(budget)}`,
           ]
@@ -106,14 +108,20 @@ export function RecapCard({
   forced = false,
   onReport,
 }: {
-  kind: 'week' | 'month';
+  kind: "week" | "month";
   household: Household;
   receipts: Receipt[];
   forced?: boolean;
-  onReport: (kind: 'week' | 'month') => void;
+  onReport: (kind: "week" | "month") => void;
 }) {
-  const v = (kind === 'week' ? weekView : monthView)(household, receipts, new Date());
-  const [hidden, setHidden] = useState(() => !forced && seen(kind) === v.period);
+  const v = (kind === "week" ? weekView : monthView)(
+    household,
+    receipts,
+    new Date(),
+  );
+  const [hidden, setHidden] = useState(
+    () => !forced && seen(kind) === v.period,
+  );
   if (hidden || (!forced && !v.inWindow) || v.cents <= 0) return null;
 
   function dismiss() {
@@ -129,12 +137,17 @@ export function RecapCard({
     <div className="card recap" role="region" aria-label={v.title}>
       <div className="recap-head">
         <h2>{v.title}</h2>
-        <Button variant="ghost" size="icon" onClick={dismiss} aria-label={`Dismiss ${v.title}`}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={dismiss}
+          aria-label={`Dismiss ${v.title}`}
+        >
           <CloseIcon />
         </Button>
       </div>
       <div className="recap-big mono">{formatCents(v.cents)}</div>
-      <p className="muted">{v.details.join(' · ')}</p>
+      <p className="muted">{v.details.join(" · ")}</p>
       <div className="row-actions">
         <Button onClick={() => onReport(kind)}>Open report</Button>
       </div>

@@ -1,22 +1,28 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { Sheet as SheetRoot, SheetContent, SheetTitle } from './ui/sheet';
-import { inkFor, textOn } from '../lib/color';
-import type { Member } from '../types';
+import { useRef, type CSSProperties, type ReactNode } from "react";
+import { Sheet as SheetRoot, SheetContent, SheetTitle } from "./ui/sheet";
+import { inkFor, textOn } from "../lib/color";
+import type { Member } from "../types";
 
 /** CSS variables for a person's marker: raw color (dark mode) and a readable ink (light mode). */
 export function markerStyle(color: string | undefined): CSSProperties {
   if (!color) return {};
-  return { '--marker': color, '--marker-ink': inkFor(color) } as CSSProperties;
+  return { "--marker": color, "--marker-ink": inkFor(color) } as CSSProperties;
 }
 
-export function Avatar({ member, size = 22 }: { member?: Member; size?: number }) {
-  const initial = (member?.name ?? '?').charAt(0).toUpperCase();
+export function Avatar({
+  member,
+  size = 22,
+}: {
+  member?: Member;
+  size?: number;
+}) {
+  const initial = (member?.name ?? "?").charAt(0).toUpperCase();
   return (
     <span
       className="avatar"
       style={{
-        background: member?.color ?? 'var(--muted)',
-        color: member?.color ? textOn(member.color) : '#fff',
+        background: member?.color ?? "var(--muted)",
+        color: member?.color ? textOn(member.color) : "#fff",
         width: size,
         height: size,
         fontSize: size * 0.45,
@@ -58,7 +64,8 @@ export function Sheet({
           // Keep focus on a field inside the sheet that focused itself (e.g. the add box);
           // otherwise focus the sheet itself rather than its first button.
           e.preventDefault();
-          if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+          if (!ref.current?.contains(document.activeElement))
+            ref.current?.focus();
         }}
       >
         {/* Radix wants a title; the visible one is referenced by labelledBy. */}

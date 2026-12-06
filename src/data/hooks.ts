@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { collection, doc, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
+import { auth, db } from "../firebase";
 import type {
   ActivityEvent,
   CatalogEntry,
@@ -11,7 +19,7 @@ import type {
   Settlement,
   Trip,
   UserProfile,
-} from '../types';
+} from "../types";
 import {
   toActivity,
   toCatalog,
@@ -20,19 +28,23 @@ import {
   toReceipt,
   toSettlement,
   toTrip,
-} from './convert';
+} from "./convert";
 
 export type Loadable<T> =
-  { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; error: Error };
+  | { status: "loading" }
+  | { status: "ready"; value: T }
+  | { status: "error"; error: Error };
 
 export function useAuthUser(): Loadable<User | null> {
-  const [state, setState] = useState<Loadable<User | null>>({ status: 'loading' });
+  const [state, setState] = useState<Loadable<User | null>>({
+    status: "loading",
+  });
   useEffect(
     () =>
       onAuthStateChanged(
         auth,
-        (user) => setState({ status: 'ready', value: user }),
-        (error) => setState({ status: 'error', error }),
+        (user) => setState({ status: "ready", value: user }),
+        (error) => setState({ status: "error", error }),
       ),
     [],
   );
@@ -41,20 +53,22 @@ export function useAuthUser(): Loadable<User | null> {
 
 /** The household id on the user's profile, or null when they haven't joined one yet. */
 export function useHouseholdId(uid: string): Loadable<string | null> {
-  const [state, setState] = useState<Loadable<string | null>>({ status: 'loading' });
+  const [state, setState] = useState<Loadable<string | null>>({
+    status: "loading",
+  });
   useEffect(
     () =>
       onSnapshot(
-        doc(db, 'users', uid),
+        doc(db, "users", uid),
         { includeMetadataChanges: true },
         (snap) => {
           // Right after creating or joining, wait until the server has the write. Otherwise the
           // household listener can reach the server first and be denied.
           if (snap.metadata.hasPendingWrites) return;
           const profile = snap.data() as UserProfile | undefined;
-          setState({ status: 'ready', value: profile?.householdId ?? null });
+          setState({ status: "ready", value: profile?.householdId ?? null });
         },
-        (error) => setState({ status: 'error', error }),
+        (error) => setState({ status: "error", error }),
       ),
     [uid],
   );
@@ -62,7 +76,9 @@ export function useHouseholdId(uid: string): Loadable<string | null> {
 }
 
 export function useHousehold(hid: string): Loadable<Household> {
-  const [state, setState] = useState<Loadable<Household>>({ status: 'loading' });
+  const [state, setState] = useState<Loadable<Household>>({
+    status: "loading",
+  });
   useEffect(() => {
     let unsubscribe = () => {};
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,7 +86,7 @@ export function useHousehold(hid: string): Loadable<Household> {
     let shown = false;
     const listen = () => {
       unsubscribe = onSnapshot(
-        doc(db, 'households', hid),
+        doc(db, "households", hid),
         { includeMetadataChanges: true },
         (snap) => {
           attempt = 0;
@@ -79,18 +95,21 @@ export function useHousehold(hid: string): Loadable<Household> {
             // so the list, feed and trip listeners that start next aren't refused by the rules.
             if (!shown && snap.metadata.hasPendingWrites) return;
             shown = true;
-            setState({ status: 'ready', value: toHousehold(snap) });
+            setState({ status: "ready", value: toHousehold(snap) });
           }
           // A miss from the offline cache isn't final: wait for the server's answer.
           else if (!snap.metadata.fromCache)
-            setState({ status: 'error', error: new Error('Household not found') });
+            setState({
+              status: "error",
+              error: new Error("Household not found"),
+            });
         },
         (error) => {
           // A just-created or just-joined household can briefly be unreadable. Retry a few times.
-          if (error.code === 'permission-denied' && attempt < 4) {
+          if (error.code === "permission-denied" && attempt < 4) {
             attempt += 1;
             timer = setTimeout(listen, 500 * 2 ** attempt);
-          } else setState({ status: 'error', error });
+          } else setState({ status: "error", error });
         },
       );
     };
@@ -109,7 +128,7 @@ export function useItems(hid: string): Item[] | null {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, 'households', hid, 'items'), orderBy('createdAt')),
+        query(collection(db, "households", hid, "items"), orderBy("createdAt")),
         // Needed so the server's "still empty" answer arrives even when nothing else changed.
         { includeMetadataChanges: true },
         (snap) => {
@@ -129,7 +148,11 @@ export function useActivity(hid: string, max = 150): ActivityEvent[] {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, 'households', hid, 'activity'), orderBy('at', 'desc'), limit(max)),
+        query(
+          collection(db, "households", hid, "activity"),
+          orderBy("at", "desc"),
+          limit(max),
+        ),
         (snap) => setEvents(snap.docs.map(toActivity)),
       ),
     [hid, max],
@@ -142,7 +165,10 @@ export function useActiveTrips(hid: string): Trip[] {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, 'households', hid, 'trips'), where('status', '==', 'active')),
+        query(
+          collection(db, "households", hid, "trips"),
+          where("status", "==", "active"),
+        ),
         (snap) => setTrips(snap.docs.map(toTrip)),
       ),
     [hid],
@@ -163,8 +189,8 @@ export function useReceiptsState(hid: string, max = 300): Receipt[] | null {
     () =>
       onSnapshot(
         query(
-          collection(db, 'households', hid, 'receipts'),
-          orderBy('purchasedAt', 'desc'),
+          collection(db, "households", hid, "receipts"),
+          orderBy("purchasedAt", "desc"),
           limit(max),
         ),
         (snap) => setReceipts(snap.docs.map(toReceipt)),
@@ -180,7 +206,11 @@ export function useSettlements(hid: string): Settlement[] {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, 'households', hid, 'settlements'), orderBy('at', 'desc'), limit(100)),
+        query(
+          collection(db, "households", hid, "settlements"),
+          orderBy("at", "desc"),
+          limit(100),
+        ),
         (snap) => setList(snap.docs.map(toSettlement)),
         () => setList([]),
       ),
@@ -194,7 +224,7 @@ export function useCatalog(hid: string): CatalogEntry[] {
   const [entries, setEntries] = useState<CatalogEntry[]>([]);
   useEffect(
     () =>
-      onSnapshot(collection(db, 'households', hid, 'catalog'), (snap) =>
+      onSnapshot(collection(db, "households", hid, "catalog"), (snap) =>
         setEntries(snap.docs.map(toCatalog)),
       ),
     [hid],
@@ -207,8 +237,10 @@ export function useAliases(hid: string): Map<string, string> {
   const [aliases, setAliases] = useState<Map<string, string>>(() => new Map());
   useEffect(
     () =>
-      onSnapshot(collection(db, 'households', hid, 'aliases'), (snap) =>
-        setAliases(new Map(snap.docs.map((d) => [d.id, String(d.data().itemId ?? '')]))),
+      onSnapshot(collection(db, "households", hid, "aliases"), (snap) =>
+        setAliases(
+          new Map(snap.docs.map((d) => [d.id, String(d.data().itemId ?? "")])),
+        ),
       ),
     [hid],
   );
@@ -221,11 +253,11 @@ export function useOnline(): boolean {
   useEffect(() => {
     const on = () => setOnline(true);
     const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
     return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
     };
   }, []);
   return online;
