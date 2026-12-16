@@ -1,24 +1,25 @@
-/* Stocked: calm, dark-first. Friendly rounded cards on a deep ground, one periwinkle accent,
-   prices in a mono column. */
+/* Stocked, "Plum and honey": a deep plum ground, honey yellow for actions, Sora for names
+   and headings, Inter for everything else. Jazz is light blue and Mads is mint, so the action
+   color is kept clear of both. */
 :root {
-  --bg: #0e1114;
-  --surface: #171b20;
-  --surface-2: #1e242a;
-  --ink: #e9edf1;
-  --muted: #8e9aa6;
-  --line: #232a31;
-  --line-strong: #39434d;
-  --chip: #232a31;
-  --accent: #9dbbff;
-  --accent-ink: #0e1114;
+  --bg: #15111e;
+  --surface: #241d31;
+  --surface-2: #2f2640;
+  --ink: #f2eef8;
+  --muted: #aba2be;
+  --line: #2c2439;
+  --line-strong: #3f3550;
+  --chip: #2f2640;
+  --accent: #ffcf5c;
+  --accent-ink: #15111e;
   --good: #6fd39b;
   --danger: #ff8a80;
   --warn-bg: #3a2c10;
   --warn-ink: #ffd58a;
   --shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.8);
 
-  --display: "Manrope", "Segoe UI", system-ui, sans-serif;
-  --body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --hand: var(--body);
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
@@ -29,10 +30,10 @@
   --radius-card: 22px;
   --tap: 44px;
   /* Store colors for charts: not reused for good/bad meaning. */
-  --store-target: #9dbbff;
-  --store-ht: #6fd39b;
-  --store-amazon: #ffcf66;
-  --store-other: #c7a6ff;
+  --store-target: #ff8fa3;
+  --store-ht: #ffb07c;
+  --store-amazon: #ffcf5c;
+  --store-other: #c9b2ff;
   color-scheme: dark;
 }
 
@@ -338,14 +339,6 @@ code {
   color: var(--accent-ink);
   font-weight: 600;
   font-size: 0.88rem;
-}
-.trip-banner span:not(.avatar) {
-  flex: 1;
-  min-width: 0;
-}
-.trip-banner .btn {
-  background: var(--accent-ink);
-  color: var(--accent);
 }
 
 .tabbar {
@@ -860,7 +853,7 @@ code {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 14, 20, 0.4);
+  background: rgba(10, 7, 16, 0.5);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1859,7 +1852,7 @@ textarea {
   color: var(--accent-ink);
   display: grid;
   place-items: center;
-  box-shadow: 0 10px 24px rgba(157, 187, 255, 0.28);
+  box-shadow: 0 10px 24px rgba(255, 207, 92, 0.28);
 }
 .tab-plus button:active {
   transform: scale(0.96);
@@ -2163,7 +2156,7 @@ textarea {
 .list-card .pr {
   font-size: 0.88rem;
   min-width: 56px;
-  color: #c8d0d8;
+  color: #cfc8dd;
 }
 .list-card .pr.none {
   color: var(--line-strong);
@@ -2302,8 +2295,8 @@ textarea {
 
 /* ---- Spend: hero card ---- */
 .spend-total {
-  background: linear-gradient(160deg, #1b2230, var(--surface));
-  border-color: #2b3546;
+  background: var(--surface);
+  border-color: var(--line-strong);
 }
 .spend-total .big {
   font-family: var(--mono);
@@ -2882,4 +2875,305 @@ textarea {
 .plan-row select {
   flex: 1;
   min-height: 44px;
+}
+
+/* =====================================================================
+   Plum and honey (Dec 2026): the add box and usuals move to the top of the list, trips show
+   as a mint card under them, this month's spend sits above a three-tab bar, and Us and
+   Settings open from the avatars at the top right of every screen.
+   ===================================================================== */
+
+/* ---- Headers ---- */
+.brand-head,
+.screen-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px max(18px, env(safe-area-inset-right)) 10px
+    max(18px, env(safe-area-inset-left));
+}
+.screen-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+.screen-head .screen-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.brand-word {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+.brand-word span {
+  color: var(--accent);
+}
+.brand-head .btn.shop {
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.household-btn {
+  display: flex;
+  flex: none;
+  min-height: 44px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+.household-btn .avatar {
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+.household-btn .avatar + .avatar {
+  margin-left: -8px;
+}
+.household-menu {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+.household-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  text-align: left;
+}
+.household-row-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--accent);
+}
+.household-row-text {
+  display: grid;
+  gap: 2px;
+}
+.household-row-text b {
+  font-family: var(--display);
+  font-weight: 600;
+}
+.household-row-text span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---- Add box ---- */
+.inline-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px max(14px, env(safe-area-inset-right)) 10px
+    max(14px, env(safe-area-inset-left));
+  padding: 6px 6px 6px 16px;
+  border: 1.5px solid var(--accent);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.inline-add input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+}
+.inline-add input::placeholder {
+  color: var(--muted);
+}
+.inline-add:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.inline-add-more,
+.inline-add-go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  flex: none;
+}
+.inline-add-more {
+  color: var(--muted);
+}
+.inline-add-go {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.inline-add-go:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* ---- Usuals, under the add box ---- */
+.list-screen > .usuals {
+  display: flex;
+  gap: 8px;
+  padding: 0 max(14px, env(safe-area-inset-right)) 10px
+    max(14px, env(safe-area-inset-left));
+  margin: 0;
+}
+.list-screen > .usuals .usuals-label {
+  display: none;
+}
+.list-screen > .usuals .usuals-row {
+  margin: 0;
+  padding: 0;
+}
+.usual,
+.board.cards .usual {
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  background: transparent;
+  border-radius: 12px;
+}
+.usual span[aria-hidden] {
+  color: var(--accent);
+}
+.partner-news {
+  margin: -2px max(18px, env(safe-area-inset-right)) 10px
+    max(18px, env(safe-area-inset-left));
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---- Trips: a mint card, the color of a trip in progress ---- */
+.trip-banners {
+  display: grid;
+  gap: 8px;
+  padding: 0 max(14px, env(safe-area-inset-right)) 10px
+    max(14px, env(safe-area-inset-left));
+}
+.shell > .trip-banners {
+  padding-top: 10px;
+}
+.trip-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1.5px solid #7ee8c3;
+  border-radius: 16px;
+  background: #163229;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.trip-live {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7ee8c3;
+  box-shadow: 0 0 0 4px rgba(126, 232, 195, 0.25);
+}
+.trip-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.trip-text b {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.trip-text span {
+  color: #9ff0d3;
+}
+.trip-banner .btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: #7ee8c3;
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+/* ---- This month's spend, floating just above the tab bar ---- */
+.board.cards {
+  padding-bottom: calc(170px + env(safe-area-inset-bottom));
+}
+.budget-bar {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(14px + 66px + 8px + env(safe-area-inset-bottom));
+  z-index: 14;
+  display: grid;
+  gap: 7px;
+  padding: 10px 14px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-align: left;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.budget-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.budget-line b {
+  font-family: var(--display);
+  color: var(--ink);
+}
+.budget-over {
+  color: var(--danger);
+}
+.budget-track {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.budget-fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+}
+
+/* ---- Three tabs ---- */
+.tabbar {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tabbar > button[aria-current="page"] {
+  color: var(--accent);
+}
+.screen-loading {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---- Honey for what's selected ---- */
+.seg.list-tabs button[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.store-pills .spill[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.store-pills .spill[aria-pressed="true"] .n {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
 }

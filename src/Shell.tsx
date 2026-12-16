@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
 import {
   useActiveTrips,
@@ -25,27 +25,50 @@ import {
 import { endTrip, joinTrip } from "./features/trips/services/trips";
 import { useVoiceOpenSync } from "./features/list/services/voice";
 import { storeDef } from "./shared/models/stores";
+import { NavContext, type Tab } from "./shared/hooks/nav";
 import {
   notify,
   refreshSubscription,
 } from "./features/notifications/services/push";
 import type { Household, StoreId, Trip } from "./shared/models/types";
-import { Feed } from "./features/activity/components/Feed";
 import { ListScreen } from "./features/list/components/ListScreen";
-import { ReceiptFlow } from "./features/spend/components/ReceiptFlow";
-import { Settings } from "./features/household/components/Settings";
-import { Spend } from "./features/spend/components/Spend";
-import { Meals } from "./features/meals/components/Meals";
-import { Avatar } from "./shared/components/ui";
+import { TripBanners } from "./features/trips/components/TripBanner";
+import { BudgetBar } from "./features/spend/components/BudgetBar";
 import { AppChrome } from "./AppChrome";
 
-type Tab = "list" | "meals" | "spend" | "us" | "settings";
+// The list opens first; every other screen loads the first time it's opened, so the first
+// download is only what the list needs.
+const Feed = lazy(() =>
+  import("./features/activity/components/Feed").then((m) => ({
+    default: m.Feed,
+  })),
+);
+const ReceiptFlow = lazy(() =>
+  import("./features/spend/components/ReceiptFlow").then((m) => ({
+    default: m.ReceiptFlow,
+  })),
+);
+const Settings = lazy(() =>
+  import("./features/household/components/Settings").then((m) => ({
+    default: m.Settings,
+  })),
+);
+const Spend = lazy(() =>
+  import("./features/spend/components/Spend").then((m) => ({
+    default: m.Spend,
+  })),
+);
+const Meals = lazy(() =>
+  import("./features/meals/components/Meals").then((m) => ({
+    default: m.Meals,
+  })),
+);
+
+/** The tab bar. Us and Settings open from the avatars at the top of each screen. */
 const TABS: { id: Tab; label: string }[] = [
   { id: "list", label: "List" },
   { id: "meals", label: "Meals" },
   { id: "spend", label: "Spend" },
-  { id: "us", label: "Us" },
-  { id: "settings", label: "Settings" },
 ];
 
 function tabFromHash(): Tab {
@@ -76,17 +99,6 @@ export function Shell({
   // After you end a trip, offer to add its receipt right away.
   const [receiptFor, setReceiptFor] = useState<StoreId | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  // The center + opens the List's add sheet from any tab.
-  const [addRequested, setAddRequested] = useState(false);
-  const keyboardProxy = useRef<HTMLInputElement>(null);
-  const onAddHandled = useCallback(() => setAddRequested(false), []);
-  function requestAdd() {
-    // iOS only shows the keyboard for a field focused during the tap itself.
-    keyboardProxy.current?.focus();
-    if (tab !== "list") go("list");
-    setAddRequested(true);
-  }
-
   async function finishTrip(trip: Trip) {
     await endTrip(household.id, user.uid, trip);
     setReceiptFor(trip.store);
@@ -107,6 +119,10 @@ export function Shell({
   }
   const online = useOnline();
   const receipts = useReceiptsState(household.id);
+  const thisMonth = useMemo(
+    () => (receipts ? summarizeMonth(receipts, monthKey(Date.now())) : null),
+    [receipts],
+  );
 
   // First open in a new month: send last month's recap to everyone, once per household.
   useEffect(() => {
@@ -207,140 +223,110 @@ export function Shell({
     history.replaceState(null, "", t === "list" ? location.pathname : `#${t}`);
   }
 
+  const banners = (
+    <TripBanners
+      trips={trips}
+      household={household}
+      uid={user.uid}
+      onEnd={(trip) => void finishTrip(trip)}
+      onJoin={(trip) => void join(trip)}
+    />
+  );
+
   return (
-    <div className="shell">
-      <AppChrome />
-      {!online && (
-        <div className="offline">
-          Offline. Changes are saved and will sync when you’re back online.
-        </div>
-      )}
-      {trips.map((trip) => {
-        const mine = trip.participants.includes(user.uid);
-        const starter = household.members[trip.startedBy];
-        const store = storeDef(trip.store).name;
-        return (
-          <div className="trip-banner" key={trip.id}>
-            <Avatar member={starter} size={20} />
-            <span>
-              {mine
-                ? trip.mode === "together"
-                  ? `Shopping together at ${store}`
-                  : `You’re shopping at ${store}`
-                : `${starter?.name ?? "Someone"} is shopping ${trip.mode === "solo" ? "solo " : ""}at ${store}`}
-            </span>
-            {mine ? (
-              <button className="btn small" onClick={() => finishTrip(trip)}>
-                End trip
-              </button>
-            ) : (
-              <button className="btn small" onClick={() => join(trip)}>
-                Join
-              </button>
-            )}
+    <NavContext.Provider value={go}>
+      <div className="shell">
+        <AppChrome />
+        {!online && (
+          <div className="offline">
+            Offline. Changes are saved and will sync when you’re back online.
           </div>
-        );
-      })}
-      {/* Keyed by tab so each tab starts at the top instead of inheriting another tab's scroll. */}
-      <div
-        className={`screen${tab === "list" ? " screen-fixed" : ""}`}
-        key={tab}
-      >
-        {tab === "list" && (
-          <ListScreen
-            user={user}
-            household={household}
-            items={items}
-            loading={loadedItems === null}
-            trips={trips}
-            catalog={catalog}
-            activity={activity}
-            addRequested={addRequested}
-            onAddHandled={onAddHandled}
-          />
         )}
-        {tab === "spend" && (
-          <Spend
-            household={household}
-            uid={user.uid}
-            items={items}
-            catalog={catalog}
-          />
-        )}
-        {tab === "meals" && (
-          <Meals
-            household={household}
-            uid={user.uid}
-            items={items}
-            catalog={catalog}
-          />
-        )}
-        {tab === "us" && <Feed household={household} events={activity} />}
-        {tab === "settings" && (
-          <Settings user={user} household={household} items={items} />
-        )}
-      </div>
-      {receiptFor && (
-        <ReceiptFlow
-          household={household}
-          uid={user.uid}
-          items={items}
-          aliases={aliases}
-          initialStore={receiptFor}
-          intro={`Trip to ${storeDef(receiptFor).name} finished. Add the receipt now to record what you paid, or close this to skip.`}
-          onClose={() => setReceiptFor(null)}
-          onSaved={(message) => {
-            setToast(message);
-            window.setTimeout(() => setToast(null), 4000);
-          }}
-        />
-      )}
-      {toast && (
-        <div className="toast shell-toast" role="status">
-          {toast}
+        {tab !== "list" && banners}
+        {/* Keyed by tab so each tab starts at the top instead of inheriting another tab's scroll. */}
+        <div
+          className={`screen${tab === "list" ? " screen-fixed" : ""}`}
+          key={tab}
+        >
+          {tab === "list" && (
+            <ListScreen
+              user={user}
+              household={household}
+              items={items}
+              loading={loadedItems === null}
+              trips={trips}
+              catalog={catalog}
+              activity={activity}
+              tripBanners={banners}
+              budgetBar={(listCents) =>
+                thisMonth && (
+                  <BudgetBar
+                    summary={thisMonth}
+                    household={household}
+                    listCents={listCents}
+                    onOpen={() => go("spend")}
+                  />
+                )
+              }
+            />
+          )}
+          <Suspense fallback={<p className="screen-loading">Loading…</p>}>
+            {tab === "spend" && (
+              <Spend
+                household={household}
+                uid={user.uid}
+                items={items}
+                catalog={catalog}
+              />
+            )}
+            {tab === "meals" && (
+              <Meals
+                household={household}
+                uid={user.uid}
+                items={items}
+                catalog={catalog}
+              />
+            )}
+            {tab === "us" && <Feed household={household} events={activity} />}
+            {tab === "settings" && (
+              <Settings user={user} household={household} items={items} />
+            )}
+          </Suspense>
         </div>
-      )}
-      <input
-        ref={keyboardProxy}
-        className="keyboard-proxy"
-        aria-hidden="true"
-        tabIndex={-1}
-      />
-      <nav className="tabbar" aria-label="Main">
-        {TABS.slice(0, 2).map((t) => (
-          <TabButton
-            key={t.id}
-            t={t}
-            current={tab === t.id}
-            onClick={() => go(t.id)}
-          />
-        ))}
-        <span className="tab-plus">
-          <button aria-label="Add items" onClick={requestAdd}>
-            <svg
-              width="26"
-              height="26"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        </span>
-        {TABS.slice(2).map((t) => (
-          <TabButton
-            key={t.id}
-            t={t}
-            current={tab === t.id}
-            onClick={() => go(t.id)}
-          />
-        ))}
-      </nav>
-    </div>
+        {receiptFor && (
+          <Suspense fallback={null}>
+            <ReceiptFlow
+              household={household}
+              uid={user.uid}
+              items={items}
+              aliases={aliases}
+              initialStore={receiptFor}
+              intro={`Trip to ${storeDef(receiptFor).name} finished. Add the receipt now to record what you paid, or close this to skip.`}
+              onClose={() => setReceiptFor(null)}
+              onSaved={(message) => {
+                setToast(message);
+                window.setTimeout(() => setToast(null), 4000);
+              }}
+            />
+          </Suspense>
+        )}
+        {toast && (
+          <div className="toast shell-toast" role="status">
+            {toast}
+          </div>
+        )}
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map((t) => (
+            <TabButton
+              key={t.id}
+              t={t}
+              current={tab === t.id}
+              onClick={() => go(t.id)}
+            />
+          ))}
+        </nav>
+      </div>
+    </NavContext.Provider>
   );
 }
 
@@ -387,25 +373,10 @@ function TabIcon({ id }: { id: Tab }) {
         <path d="M17 21V3c-2 0-3.5 2.5-3.5 6.5S15 14 17 14" />
       </svg>
     );
-  if (id === "spend")
-    return (
-      <svg {...common}>
-        <path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z" />
-        <path d="M9 8h6M9 12h6M9 16h3" />
-      </svg>
-    );
-  if (id === "us")
-    return (
-      <svg {...common}>
-        <circle cx="9" cy="9" r="3.2" />
-        <circle cx="16.5" cy="10" r="2.6" />
-        <path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15.2c2.6-.4 4.9 1 5.8 3.8" />
-      </svg>
-    );
   return (
     <svg {...common}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
+      <path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
     </svg>
   );
 }

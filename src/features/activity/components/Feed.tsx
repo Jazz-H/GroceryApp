@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { describe, groupFeed, timeAgo } from "../models/activity";
 import type { ActivityEvent, Household } from "../../../shared/models/types";
 import { Avatar, markerStyle } from "../../../shared/components/ui";
+import { ScreenHead } from "../../../shared/components/ScreenHead";
 
 export function Feed({
   household,
@@ -13,7 +14,7 @@ export function Feed({
   const groups = useMemo(() => groupFeed(events), [events]);
   return (
     <section className="feed">
-      <h1 className="screen-title">Us</h1>
+      <ScreenHead title="Us" household={household} />
       <p className="muted">Everything either of you changes, newest first.</p>
       {groups.length === 0 && (
         <p className="empty">Nothing yet. Add an item and it shows up here.</p>

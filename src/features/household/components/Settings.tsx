@@ -21,6 +21,7 @@ import { Notifications } from "../../notifications/components/Notifications";
 import { ImportItems } from "../../list/components/ImportItems";
 import { VoiceAdd } from "../../list/components/VoiceAdd";
 import { Avatar } from "../../../shared/components/ui";
+import { ScreenHead } from "../../../shared/components/ScreenHead";
 
 export function Settings({
   user,
@@ -34,7 +35,7 @@ export function Settings({
   const me = household.members[user.uid];
   return (
     <section className="settings">
-      <h1 className="screen-title">Settings</h1>
+      <ScreenHead title="Settings" household={household} />
       <Invite household={household} uid={user.uid} />
       <Household_ household={household} />
       <You household={household} uid={user.uid} />

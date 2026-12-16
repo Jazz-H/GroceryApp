@@ -53,6 +53,7 @@ import { monthPeriod, weekPeriod } from "../models/recapReport";
 import { SettleHistory, SettleUp } from "./SettleUp";
 import { ReceiptFlow } from "./ReceiptFlow";
 import { Avatar, Sheet } from "../../../shared/components/ui";
+import { ScreenHead } from "../../../shared/components/ScreenHead";
 
 type RecapLink = { kind: "week" | "month"; at: number } | null;
 
@@ -164,9 +165,7 @@ export function Spend({
 
   return (
     <section className="spend">
-      <div className="spend-head">
-        <h1 className="screen-title">Spending</h1>
-      </div>
+      <ScreenHead title="Spending" household={household} />
 
       <ImportReceipts
         household={household}

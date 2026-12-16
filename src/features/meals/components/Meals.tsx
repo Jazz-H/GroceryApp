@@ -32,6 +32,7 @@ import { CloseIcon } from "../../../shared/components/icons";
 import { RecipeSheet } from "./RecipeSheet";
 import { Sheet } from "../../../shared/components/ui";
 import { Checkbox } from "../../../shared/components/ui/checkbox";
+import { ScreenHead } from "../../../shared/components/ScreenHead";
 
 /** The Meals tab: this week's plan, "Shop for this week", and the recipe box. */
 export function Meals({
@@ -66,7 +67,7 @@ export function Meals({
 
   return (
     <section className="meals">
-      <h1 className="screen-title">Meals</h1>
+      <ScreenHead title="Meals" household={household} />
 
       <div className="month-nav">
         <button
