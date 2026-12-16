@@ -1,18 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Stocked: pantry shelves, with a check in each of your two marker colors. -->
-  <rect width="512" height="512" rx="112" fill="#0f8a7e"/>
-  <g transform="translate(256 256) scale(1) translate(-256 -256)">
-  <g transform="translate(0 -12)">
-    <rect x="104" y="112" width="132" height="132" rx="18" fill="#ffffff"/>
-    <path d="M141 177 l22 22 36 -42" fill="none" stroke="#0f8a7e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="252" y="160" width="76" height="84" rx="14" fill="#ffd27a"/>
-    <rect x="342" y="132" width="66" height="112" rx="14" fill="#d4466a"/>
-    <rect x="88" y="244" width="336" height="24" rx="12" fill="#0a5f57"/>
-    <rect x="104" y="318" width="70" height="86" rx="14" fill="#d4466a"/>
-    <rect x="190" y="276" width="128" height="128" rx="18" fill="#ffffff"/>
-    <path d="M225 339 l22 22 36 -42" fill="none" stroke="#d4466a" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="334" y="306" width="74" height="98" rx="14" fill="#ffd27a"/>
-    <rect x="88" y="404" width="336" height="24" rx="12" fill="#0a5f57"/>
-  </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Stocked: three shelves filling up, the last one checked off. Honey tile, plum marks. -->
+  <rect width="64" height="64" rx="18" fill="#ffcf5c"/>
+  <rect x="14" y="17" width="36" height="5" rx="2.5" fill="#15111e"/>
+  <rect x="14" y="30" width="24" height="5" rx="2.5" fill="#15111e"/>
+  <rect x="14" y="43" width="16" height="5" rx="2.5" fill="#15111e"/>
+  <path d="M38 45l4 4 9-10" fill="none" stroke="#15111e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

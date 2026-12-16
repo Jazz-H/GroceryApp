@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -6,6 +8,7 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import type { User } from "firebase/auth";
 import {
@@ -20,14 +23,12 @@ import { saveRecipe } from "../../meals/services/meals";
 import { startTrip } from "../../trips/services/trips";
 import { aisleLabel, buildBoard, itemsInView } from "../models/aisles";
 import { cardLook, groupIntoCards, partnerAddsToday } from "../models/cards";
-import { formatCents, lineCents } from "../../../shared/models/money";
+import { estimate, formatCents, lineCents } from "../../../shared/models/money";
 import { DEFAULT_STORE, STORES, storeDef } from "../../../shared/models/stores";
 import { parseQuickAdd, type QuickAdd } from "../../../shared/models/text";
 import { suggestUsuals, type Usual } from "../models/usuals";
-import { BarcodeScanner } from "./BarcodeScanner";
 import { BarcodeIcon, RecipeIcon } from "../../../shared/components/icons";
 import { QuickList } from "./QuickList";
-import { RecipeSheet } from "../../meals/components/RecipeSheet";
 import { notify } from "../../notifications/services/push";
 import type {
   ActivityEvent,
@@ -42,14 +43,22 @@ import type {
 import { ItemSheet } from "./ItemSheet";
 import { ListTabs } from "./ListTabs";
 import { listName } from "../../../shared/models/lists";
-import {
-  Avatar,
-  markerStyle,
-  Sheet,
-  SortIcon,
-} from "../../../shared/components/ui";
+import { HouseholdMenu } from "../../../shared/components/HouseholdMenu";
+import { BrandMark } from "../../../shared/components/ScreenHead";
+import { markerStyle, Sheet, SortIcon } from "../../../shared/components/ui";
 
 type StoreFilter = StoreId | "all";
+
+// Loaded the first time they're opened: the scanner brings a barcode reader and the recipe
+// sheet brings the recipe reader, neither of which the list needs to open.
+const BarcodeScanner = lazy(() =>
+  import("./BarcodeScanner").then((m) => ({ default: m.BarcodeScanner })),
+);
+const RecipeSheet = lazy(() =>
+  import("../../meals/components/RecipeSheet").then((m) => ({
+    default: m.RecipeSheet,
+  })),
+);
 
 function readPref<T extends string>(
   key: string,
@@ -102,8 +111,8 @@ export function ListScreen({
   trips,
   catalog = [],
   activity = [],
-  addRequested = false,
-  onAddHandled,
+  tripBanners,
+  budgetBar,
 }: {
   user: User;
   household: Household;
@@ -112,9 +121,10 @@ export function ListScreen({
   trips: Trip[];
   catalog?: CatalogEntry[];
   activity?: ActivityEvent[];
-  /** Set by the tab bar's + button; opens the add sheet once. */
-  addRequested?: boolean;
-  onAddHandled?: () => void;
+  /** Trips in progress, shown under the add box. */
+  tripBanners?: ReactNode;
+  /** This month's spend, under the list; given the estimated total of what's open in view. */
+  budgetBar?: (listCents?: number) => ReactNode;
 }) {
   const [list, setList] = useState<ListId>("grocery");
   // If the list being shown is deleted (here or on the other phone), go back to Grocery.
@@ -151,12 +161,6 @@ export function ListScreen({
     keyboardProxy.current?.focus();
     setAdding(true);
   }
-  // The tab bar's + asks for the add sheet (it already focused a field so the keyboard opens).
-  useEffect(() => {
-    if (!addRequested) return;
-    setAdding(true);
-    onAddHandled?.();
-  }, [addRequested, onAddHandled]);
 
   // Store picked inside the trip sheet when it was opened from the All view.
   const [tripStore, setTripStore] = useState<StoreId | null>(null);
@@ -293,7 +297,6 @@ export function ListScreen({
     [onList, store, sortByAisle, household.zoneOrder],
   );
   const blocks = useMemo(() => groupIntoCards(rows), [rows]);
-  const me = household.members[user.uid];
   const partnerNews = useMemo(() => {
     const counts = partnerAddsToday(activity, user.uid);
     return [...counts.entries()]
@@ -393,18 +396,32 @@ export function ListScreen({
 
   return (
     <section className="list-screen">
-      <header className="hello">
-        <Avatar member={me} size={44} />
-        <div className="hello-text">
-          <h1>Hi {me?.name ?? "there"}</h1>
-          {partnerNews && <p className="hello-news">{partnerNews}</p>}
-        </div>
+      <header className="brand-head">
+        <BrandMark />
+        <span className="brand-word">
+          Stocked<span aria-hidden="true">.</span>
+        </span>
         {list === "grocery" && !activeTrip && (
           <button className="btn shop" onClick={() => setTripSheet(true)}>
             Shop
           </button>
         )}
+        <HouseholdMenu household={household} />
       </header>
+
+      <InlineAdd
+        placeholder={
+          list === "grocery" ? "What do we need?" : "Add something nice"
+        }
+        label={`Add to ${listName(list, { lists: household.lists })}`}
+        onAdd={(text) => onAdd(text, store === "all" ? DEFAULT_STORE : store)}
+        onMore={() => setAdding(true)}
+      />
+      {list === "grocery" && !quick && (
+        <UsualsRow usuals={usuals} onPick={addUsual} />
+      )}
+      {partnerNews && <p className="partner-news">{partnerNews}</p>}
+      {tripBanners}
 
       <ListTabs
         household={household}
@@ -465,10 +482,6 @@ export function ListScreen({
         />
       ) : (
         <div className="board cards" aria-live="polite" onClick={onBoardTap}>
-          {list === "grocery" && (
-            <UsualsRow usuals={usuals} onPick={addUsual} />
-          )}
-
           {showPickup && (
             <div className="pickup-bar">
               {pickupMode ? (
@@ -695,6 +708,13 @@ export function ListScreen({
         </div>
       )}
 
+      {!quick &&
+        budgetBar?.(
+          list === "grocery"
+            ? estimate(onList, store).cents || undefined
+            : undefined,
+        )}
+
       {adding && (
         <AddSheet
           defaultStore={store === "all" ? DEFAULT_STORE : store}
@@ -715,32 +735,36 @@ export function ListScreen({
         />
       )}
       {scanning && (
-        <BarcodeScanner
-          hid={household.id}
-          onClose={() => setScanning(false)}
-          onName={(name) => {
-            setScanning(false);
-            void addEntries(
-              [{ name, qty: 1 }],
-              store === "all" ? DEFAULT_STORE : store,
-            );
-          }}
-        />
+        <Suspense fallback={null}>
+          <BarcodeScanner
+            hid={household.id}
+            onClose={() => setScanning(false)}
+            onName={(name) => {
+              setScanning(false);
+              void addEntries(
+                [{ name, qty: 1 }],
+                store === "all" ? DEFAULT_STORE : store,
+              );
+            }}
+          />
+        </Suspense>
       )}
       {recipeOpen && (
-        <RecipeSheet
-          items={visibleItems}
-          defaultStore={store === "all" ? DEFAULT_STORE : store}
-          onAdd={addEntries}
-          onSave={(r, source) =>
-            saveRecipe(household.id, user.uid, {
-              title: r.title,
-              source,
-              ingredients: r.ingredients,
-            }).then(() => undefined)
-          }
-          onClose={() => setRecipeOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <RecipeSheet
+            items={visibleItems}
+            defaultStore={store === "all" ? DEFAULT_STORE : store}
+            onAdd={addEntries}
+            onSave={(r, source) =>
+              saveRecipe(household.id, user.uid, {
+                title: r.title,
+                source,
+                ingredients: r.ingredients,
+              }).then(() => undefined)
+            }
+            onClose={() => setRecipeOpen(false)}
+          />
+        </Suspense>
       )}
 
       {pending ? (
@@ -829,6 +853,80 @@ export function ListScreen({
         </Sheet>
       )}
     </section>
+  );
+}
+
+/** The add box at the top of the list. Enter adds; the options button opens the full add sheet
+ *  (another store, scan a barcode, from a recipe). */
+function InlineAdd({
+  placeholder,
+  label,
+  onAdd,
+  onMore,
+}: {
+  placeholder: string;
+  label: string;
+  onAdd: (text: string) => Promise<void>;
+  onMore: () => void;
+}) {
+  const [text, setText] = useState("");
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value) return;
+    setText("");
+    await onAdd(value);
+  }
+  return (
+    <form className="inline-add" onSubmit={submit}>
+      <label htmlFor="inline-add-input" className="sr-only">
+        {label}
+      </label>
+      <input
+        id="inline-add-input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={placeholder}
+        autoComplete="off"
+        enterKeyHint="done"
+      />
+      <button
+        type="button"
+        className="inline-add-more"
+        aria-label="More ways to add: another store, barcode, recipe"
+        onClick={onMore}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </button>
+      <button
+        className="inline-add-go"
+        aria-label="Add"
+        disabled={!text.trim()}
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </form>
   );
 }
 
