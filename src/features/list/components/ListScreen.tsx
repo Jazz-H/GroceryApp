@@ -521,9 +521,9 @@ export function ListScreen({
                 ? "Loading the list…"
                 : list === "grocery"
                   ? store === "all"
-                    ? "Nothing on the list. Tap + to add something."
-                    : `Nothing for ${storeDef(store).name} yet. Tap + to add something.`
-                  : `Nothing on ${listName(list, household)} yet. Tap + to add something.`}
+                    ? "Nothing on the list. Type in the box above to add something."
+                    : `Nothing for ${storeDef(store).name} yet. Type in the box above to add something.`
+                  : `Nothing on ${listName(list, household)} yet. Type in the box above to add something.`}
             </p>
           )}
 
