@@ -8,7 +8,7 @@ import {
   query,
   where,
   type DocumentData,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { useEffect, useState } from "react";
 import { db } from "../../../shared/services/firebase";
 import type {

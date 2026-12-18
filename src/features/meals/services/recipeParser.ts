@@ -1,7 +1,6 @@
-import { app, auth, usingEmulators } from "../../../shared/services/firebase";
+import { app, usingEmulators } from "../../../shared/services/firebase";
 
 const MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.6-flash";
-const RELAY_URL = (import.meta.env.VITE_PUSH_URL ?? "").replace(/\/$/, "");
 
 const PROMPT = `You are turning ONE recipe (text, ingredient lines, or photos of a recipe card,
 cookbook page or screenshot) into a grocery list. Return JSON only.
@@ -29,18 +28,12 @@ export interface ParsedRecipe {
 
 export class RecipeError extends Error {}
 
-/** A link → the page's recipe data or text, read by the relay (browsers can't fetch other sites). */
+/** A link → the page's recipe data or text, read by Stocked's server (browsers can't fetch other sites). */
 async function readLink(url: string): Promise<string> {
-  if (!RELAY_URL)
-    throw new RecipeError("Reading links needs the notification relay set up.");
-  const token = await auth.currentUser?.getIdToken();
-  if (!token) throw new RecipeError("Sign in first.");
-  const res = await fetch(`${RELAY_URL}/recipe`, {
+  const res = await fetch("/api/recipe", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
   }).catch(() => null);
   if (!res)

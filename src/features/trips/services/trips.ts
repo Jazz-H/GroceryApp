@@ -4,7 +4,7 @@ import {
   doc,
   serverTimestamp,
   writeBatch,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { db } from "../../../shared/services/firebase";
 import type { StoreId, Trip, TripMode } from "../../../shared/models/types";
 

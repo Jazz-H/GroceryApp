@@ -1,6 +1,7 @@
 // Writes .env.production.local for CI builds.
-// The Firebase web config is public (it ships inside the app), so CI reads it from the
-// project's own Hosting endpoint unless repository variables already provide it.
+// Since the move to Cloudflare, Firebase only reaches Gemini (receipts, recipes) and runs the one-time move from
+// Firebase. Its web config is public (it ships inside the app), so CI reads it from the old Hosting endpoint
+// unless repository variables already provide it (set them before Firebase Hosting is turned off).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const project = process.env.FIREBASE_PROJECT_ID || "fridgeboard-642b9";
@@ -29,21 +30,18 @@ if (!cfg.apiKey || !cfg.appId)
 
 const lines = [
   `VITE_FIREBASE_API_KEY=${cfg.apiKey}`,
-  // Sign-in runs on the app's own domain (needed for iPhone home-screen apps).
-  `VITE_FIREBASE_AUTH_DOMAIN=${project}.web.app`,
+  // Only the one-time move from Firebase signs in, from a browser tab, so Firebase's own domain is fine.
+  `VITE_FIREBASE_AUTH_DOMAIN=${project}.firebaseapp.com`,
   `VITE_FIREBASE_PROJECT_ID=${project}`,
   `VITE_FIREBASE_APP_ID=${cfg.appId}`,
   `VITE_FIREBASE_MESSAGING_SENDER_ID=${cfg.messagingSenderId ?? ""}`,
   "VITE_USE_EMULATORS=false",
 ];
-// Notifications: repository variables win; otherwise the public values committed in
-// push-config.json (written after the "Set up notifications" workflow).
+// Notifications: a repository variable wins; otherwise the public key committed in push-config.json.
 let push = {};
 if (existsSync("push-config.json"))
   push = JSON.parse(readFileSync("push-config.json", "utf8"));
 const vapidKey = process.env.VITE_VAPID_PUBLIC_KEY || push.publicKey;
-const pushUrl = process.env.VITE_PUSH_URL || push.url;
 if (vapidKey) lines.push(`VITE_VAPID_PUBLIC_KEY=${vapidKey}`);
-if (pushUrl) lines.push(`VITE_PUSH_URL=${pushUrl}`);
 writeFileSync(".env.production.local", lines.join("\n") + "\n");
 console.log(`Wrote .env.production.local for ${project}`);

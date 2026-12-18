@@ -9,7 +9,7 @@ import {
   where,
   writeBatch,
   type WriteBatch,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { db } from "../../../shared/services/firebase";
 import { createBatcher } from "../../activity/models/activity";
 import { normalizeName, type QuickAdd } from "../../../shared/models/text";

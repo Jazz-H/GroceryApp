@@ -79,7 +79,7 @@ export async function encryptPayload(
       ["deriveBits"],
     )) as CryptoKeyPair);
   const asPublic = new Uint8Array(
-    await crypto.subtle.exportKey("raw", sender.publicKey),
+    (await crypto.subtle.exportKey("raw", sender.publicKey)) as ArrayBuffer,
   );
   const uaKey = await crypto.subtle.importKey(
     "raw",
@@ -90,7 +90,10 @@ export async function encryptPayload(
   );
   const ecdhSecret = new Uint8Array(
     await crypto.subtle.deriveBits(
-      { name: "ECDH", public: uaKey },
+      // workerd takes the standard `public`; its types name it `$public`
+      { name: "ECDH", public: uaKey } as unknown as Parameters<
+        typeof crypto.subtle.deriveBits
+      >[0],
       sender.privateKey,
       256,
     ),

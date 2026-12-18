@@ -1,8 +1,4 @@
-import {
-  Timestamp,
-  type DocumentData,
-  type DocumentSnapshot,
-} from "firebase/firestore";
+import { Timestamp, type DocumentData, type DocumentSnapshot } from "./db";
 import type {
   ActivityEvent,
   CatalogEntry,

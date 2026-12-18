@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../shared/services/firebase", () => ({
   app: {},
-  auth: {},
   usingEmulators: true,
 }));
 const { cleanRecipe, isLink } = await import("./recipeParser");

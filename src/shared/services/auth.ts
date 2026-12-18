@@ -1,13 +1,5 @@
-import {
-  getRedirectResult,
-  GoogleAuthProvider,
-  signInWithCredential,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut as fbSignOut,
-} from "firebase/auth";
-import { auth, googleProvider, usingEmulators } from "./firebase";
-
+// Signing in is Cloudflare Access's job (docs/adr/0001-cloudflare-stack.md): it stands in front of the whole app,
+// so by the time Stocked loads, the person has signed in with Google or an emailed code.
 /** True when running from the home screen (installed PWA) rather than a browser tab. */
 export function isStandalone(): boolean {
   return (
@@ -24,62 +16,15 @@ export function isIOS(): boolean {
   );
 }
 
-/**
- * Google sign-in.
- *
- * - Installed app on iPhone: full-page redirect. Popups can't report back to iOS home-screen
- *   apps, and the redirect works because the sign-in handler is on the app's own domain.
- * - Everywhere else (including the installed Android app): popup. On Android, a redirect opens
- *   Google in a separate browser layer that loses the sign-in state ("missing initial state").
- *   Falls back to redirect only if the popup is blocked outright.
- */
-export async function signInWithGoogle(): Promise<void> {
-  if (isStandalone() && isIOS()) {
-    await signInWithRedirect(auth, googleProvider);
-    return;
-  }
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (e) {
-    const code = (e as { code?: string }).code;
-    if (
-      code === "auth/popup-blocked" ||
-      code === "auth/operation-not-supported-in-this-environment"
-    ) {
-      await signInWithRedirect(auth, googleProvider);
-      return;
-    }
-    if (
-      code === "auth/popup-closed-by-user" ||
-      code === "auth/cancelled-popup-request"
-    )
-      return;
-    throw e;
-  }
+/** Opens Cloudflare's sign-in. /api/signin isn't cached by the app, so Access always sees the request, and the
+ *  server sends it back to the app once signed in. */
+export function signIn() {
+  location.assign("/api/signin");
 }
 
-/** Surfaces errors from a redirect sign-in that just finished. */
-export function finishRedirectSignIn(): Promise<unknown> {
-  return getRedirectResult(auth);
-}
-
+/** Signs out of Cloudflare Access on this device. */
 export function signOut(): Promise<void> {
-  return fbSignOut(auth);
-}
-
-/**
- * Local-emulator-only sign-in with a fake Google account. The auth emulator accepts unsigned
- * test credentials, so this works offline and without Google's sign-in scripts.
- */
-export async function signInAsTestUser(
-  email: string,
-  name: string,
-): Promise<void> {
-  if (!usingEmulators)
-    throw new Error("Test sign-in only works with the local emulators.");
-  const sub = email.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const credential = GoogleAuthProvider.credential(
-    JSON.stringify({ sub, email, name, email_verified: true }),
-  );
-  await signInWithCredential(auth, credential);
+  localStorage.removeItem("stocked-me");
+  location.assign("/cdn-cgi/access/logout");
+  return new Promise(() => {});
 }

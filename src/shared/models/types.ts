@@ -200,6 +200,14 @@ export interface Trip {
   startedAt: number;
 }
 
+/** Who's signed in: Cloudflare Access did the sign-in; uid is the id each person had on Firebase. */
+export interface AppUser {
+  uid: string;
+  email: string;
+  displayName: string | null;
+  photoURL: string | null;
+}
+
 export interface UserProfile {
   householdId: string | null;
 }

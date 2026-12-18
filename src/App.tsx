@@ -1,60 +1,42 @@
-import { useEffect, useState } from "react";
-import type { User } from "firebase/auth";
-import { finishRedirectSignIn } from "./shared/services/auth";
-import { isConfigured } from "./shared/services/firebase";
+import { useEffect } from "react";
+import type { AppUser as User } from "./shared/models/types";
 import {
+  HouseholdMissing,
+  householdId,
   useAuthUser,
   useHousehold,
-  useHouseholdId,
 } from "./shared/hooks/hooks";
+import { ensureMember } from "./features/household/services/household";
 import { Onboarding } from "./features/household/components/Onboarding";
-import { SetupNeeded } from "./SetupNeeded";
 import { Shell } from "./Shell";
 import { SignIn } from "./features/household/components/SignIn";
 
 export function App() {
-  if (!isConfigured) return <SetupNeeded />;
-  return <Authed />;
-}
-
-function Authed() {
   const user = useAuthUser();
-  const [redirectError, setRedirectError] = useState<string | null>(null);
-
-  useEffect(() => {
-    finishRedirectSignIn().catch((e: Error & { code?: string }) =>
-      setRedirectError(
-        e.code === "auth/missing-initial-state" ||
-          /initial state/i.test(e.message)
-          ? "the sign-in window lost track of the app. Close Stocked completely, reopen it, and try again."
-          : e.message,
-      ),
-    );
-  }, []);
-
   if (user.status === "loading") return <Splash />;
   if (user.status === "error") return <SignIn error={user.error.message} />;
-  if (!user.value) return <SignIn error={redirectError} />;
-  return <WithHousehold user={user.value} />;
-}
-
-function WithHousehold({ user }: { user: User }) {
-  const hid = useHouseholdId(user.uid);
-  if (hid.status === "loading") return <Splash />;
-  if (hid.status === "error") return <Splash message={hid.error.message} />;
-  if (!hid.value) return <Onboarding user={user} />;
-  return <LoadedHousehold user={user} hid={hid.value} />;
+  if (!user.value)
+    return (
+      <SignIn error="Stocked doesn’t know this sign-in. Sign in with the email on Stocked’s list." />
+    );
+  return <LoadedHousehold user={user.value} hid={householdId()} />;
 }
 
 function LoadedHousehold({ user, hid }: { user: User; hid: string }) {
   const household = useHousehold(hid);
+  const ready = household.status === "ready" ? household.value : null;
+  // The second person is let in by Cloudflare Access; the first time they open Stocked they're added.
+  useEffect(() => {
+    if (ready && !ready.memberIds.includes(user.uid))
+      void ensureMember(ready, user).catch(() => undefined);
+  }, [ready, user]);
+
   if (household.status === "loading") return <Splash />;
   if (household.status === "error")
-    return (
-      <Onboarding
-        user={user}
-        notice={`We couldn’t open your household (${household.error.message}). Join or create one.`}
-      />
+    return household.error instanceof HouseholdMissing ? (
+      <Onboarding user={user} hid={hid} />
+    ) : (
+      <Splash message={household.error.message} />
     );
   return <Shell user={user} household={household.value} />;
 }

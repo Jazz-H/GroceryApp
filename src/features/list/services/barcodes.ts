@@ -1,4 +1,9 @@
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from "../../../shared/services/db";
 import { db } from "../../../shared/services/firebase";
 import { nameFromOff, normalizeCode } from "../models/barcode";
 

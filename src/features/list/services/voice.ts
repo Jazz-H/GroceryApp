@@ -4,7 +4,7 @@ import {
   doc,
   onSnapshot,
   setDoc,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { useEffect, useRef, useState } from "react";
 import { db } from "../../../shared/services/firebase";
 import { openGroceryNames } from "../models/voice";

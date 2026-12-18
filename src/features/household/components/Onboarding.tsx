@@ -1,18 +1,23 @@
 import { useState, type FormEvent } from "react";
-import type { User } from "firebase/auth";
+import type { AppUser as User } from "../../../shared/models/types";
 import { signOut } from "../../../shared/services/auth";
-import {
-  createHousehold,
-  InviteError,
-  joinHousehold,
-} from "../services/household";
+import { aiConfigured } from "../../../shared/services/firebase";
+import { createHousehold } from "../services/household";
+import { BringOverError, bringOverFromFirebase } from "../services/bringOver";
 
-export function Onboarding({ user, notice }: { user: User; notice?: string }) {
-  const [mode, setMode] = useState<"join" | "create">("create");
+/**
+ * Shown when this Stocked server has no household yet: bring everything over from the old Firebase Stocked
+ * (the usual case, once), or start fresh. The other person never sees this: once there's a household, Cloudflare
+ * Access's list is the invite and they're added the first time they open the app.
+ */
+export function Onboarding({ user, hid }: { user: User; hid: string }) {
+  const [mode, setMode] = useState<"move" | "create">(
+    aiConfigured ? "move" : "create",
+  );
   const [name, setName] = useState("Our place");
   const [zip, setZip] = useState("28262");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
@@ -20,14 +25,24 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "create") await createHousehold(user, name, zip);
-      else await joinHousehold(user, code);
+      if (mode === "create") await createHousehold(user, hid, name, zip);
+      else {
+        const { count } = await bringOverFromFirebase(
+          { uid: user.uid, householdId: hid },
+          setStatus,
+        );
+        setStatus(`Brought over ${count} things. Opening your list…`);
+        // A full reload picks it all up with a fresh sync.
+        setTimeout(() => location.reload(), 800);
+        return;
+      }
     } catch (err) {
       setError(
-        err instanceof InviteError
+        err instanceof BringOverError
           ? err.message
           : `Something went wrong: ${(err as Error).message}`,
       );
+      setStatus(null);
       setBusy(false);
     }
   }
@@ -36,24 +51,25 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
   return (
     <main className="center-page">
       <h1 className="wordmark">Hi {first}</h1>
-      {notice && <p className="error">{notice}</p>}
       <p className="muted">
-        One of you creates the household. The other joins with its invite code.
+        Stocked moved to its new home. Bring your list over from the old app
+        once, or start fresh.
       </p>
       <div className="segmented" role="tablist">
+        <button
+          role="tab"
+          aria-selected={mode === "move"}
+          onClick={() => setMode("move")}
+          disabled={!aiConfigured}
+        >
+          Bring over
+        </button>
         <button
           role="tab"
           aria-selected={mode === "create"}
           onClick={() => setMode("create")}
         >
-          Create household
-        </button>
-        <button
-          role="tab"
-          aria-selected={mode === "join"}
-          onClick={() => setMode("join")}
-        >
-          Join with a code
+          Start fresh
         </button>
       </div>
       <form className="card form" onSubmit={submit}>
@@ -85,26 +101,19 @@ export function Onboarding({ user, notice }: { user: User; notice?: string }) {
           </>
         ) : (
           <>
-            <label htmlFor="hh-code">
-              Invite code
-              <input
-                id="hh-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="ABC234"
-                autoCapitalize="characters"
-                autoComplete="off"
-                maxLength={7}
-                className="code-input"
-                required
-              />
-            </label>
-            <p className="hint">
-              Find it in the other person’s app under Settings → Invite.
+            <p>
+              Signs in to the old Stocked with Google, copies your list,
+              receipts, meals and settings here, then signs out of it. Do this
+              once, from a computer or a phone browser (not the installed app).
             </p>
             <button className="btn primary" disabled={busy}>
-              {busy ? "Joining…" : "Join household"}
+              {busy ? "Bringing it over…" : "Bring over from the old Stocked"}
             </button>
+            {status && (
+              <p className="hint" role="status">
+                {status}
+              </p>
+            )}
           </>
         )}
         {error && (

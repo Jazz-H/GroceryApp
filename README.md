@@ -1,6 +1,6 @@
 # Stocked
 
-A shared grocery list for two phones (Android + iPhone) that replaces the whiteboard on the fridge. It's a free, installable web app (PWA) with Google sign-in and live sync through Firebase.
+A shared grocery list for two phones (Android + iPhone) that replaces the whiteboard on the fridge. It's a free, installable web app (PWA) at https://stocked.thehand.app, on Cloudflare like Homebase: Cloudflare Access sign-in, D1 for data and live sync through a Durable Object ([ADR 0001](docs/adr/0001-cloudflare-stack.md)).
 
 - **Fridge Board**: items handwritten in each person's marker color
 - **Store pills**: Harris Teeter · Target · Amazon sub-lists
@@ -21,106 +21,29 @@ Planning docs: [discovery plan](docs/discovery-plan.md) · [design concepts](doc
 
 ---
 
-## Try it locally (no Firebase account needed)
+## Set it up
 
-Needs Node 20+ and Java 11+ (for the Firebase emulators).
-
-```bash
-npm ci                 # once per clone; also turns on the pre-commit hook
-npm run emulators      # terminal 1: local Auth + Firestore
-npm run dev:local      # terminal 2: app at http://localhost:5173
-```
-
-The sign-in page shows a **Local test account** form when running against the emulators. Open a second browser window (or a private window), sign in as a different test user, and join with the invite code from Settings to see two-person sync.
-
-## Put it on your phones (free, about 15 minutes)
-
-The detailed walkthrough, with a message to send your partner, is in [docs/GO-LIVE.md](docs/GO-LIVE.md).
-
-Everything here runs on Firebase's free **Spark** plan. No credit card is needed.
-
-1. **Create a Firebase project** at <https://console.firebase.google.com>. Name it something like `fridgeboard-yourname`. Analytics isn't needed.
-2. **Turn on Google sign-in:** Build → Authentication → Get started → Sign-in method → Google → Enable.
-3. **Create the database:** Build → Firestore Database → Create database → Production mode → pick `us-east1` (closest to Charlotte).
-4. **Register a web app:** Project settings (gear) → Your apps → `</>` Web. Copy the config values.
-5. **Configure this repo:**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in the values. Set `VITE_FIREBASE_AUTH_DOMAIN` to **`<project-id>.web.app`**, not the default `firebaseapp.com`. Sign-in then happens on the app's own domain, which iPhone home-screen apps need.
-   Then allow that address for Google sign-in: in [Google Cloud → Credentials](https://console.cloud.google.com/apis/credentials), open **Web client (auto created by Google Service)** and add `https://<project-id>.web.app/__/auth/handler` under **Authorized redirect URIs**.
-6. **Deploy:**
-   ```bash
-   npx firebase login
-   npx firebase use --add          # pick your project
-   npm run deploy                  # builds, then deploys the app + security rules
-   ```
-7. **Install on each phone:** open `https://<project-id>.web.app`.
-   - **iPhone (Safari):** Share → **Add to Home Screen**, then open it from the new icon and sign in **there**, not in Safari.
-   - **Android (Chrome):** ⋮ menu → **Install app**.
-8. **Connect your accounts:** one of you taps **Create household**. The other taps **Join with a code** and enters the code from Settings → Invite.
-9. **Turn on receipt reading (optional):** in the Firebase console, open **AI Logic → Get started** and pick the **Gemini Developer API**. It's free and needs no credit card. Then redeploy. Without this step, receipts can still be typed in by hand.
-
-   Against the local emulators there's no Gemini, so **Read receipt** returns a sample Harris Teeter receipt to test with.
-
-   Privacy: photos are never stored. Black boxes you draw are burned into the image before it's sent to Gemini. Google may use data sent to the free tier to improve its products.
-
-## Notifications (free, about 10 more minutes)
-
-Notifications go through a tiny relay on Cloudflare Workers' free plan, in `worker/`. It has no Google credentials. It reads your household and its phone subscriptions using the sender's own sign-in, so the same security rules apply. It also:
-
-- writes the notification text itself, so phones can't send each other arbitrary messages;
-- only notifies current members;
-- skips phones that are snoozed or in quiet hours;
-- limits how many notifications one person can send in 10 minutes.
-
-1. **Make keys:** `npm run vapid`. It prints a public key and a private key.
-2. **Set up the relay:** create a free account at <https://dash.cloudflare.com/sign-up>. In `worker/wrangler.toml`, check `FIREBASE_PROJECT_ID` (your project id) and `ALLOWED_ORIGINS` (`https://<project-id>.web.app`).
-3. **Deploy it:**
-   ```bash
-   cd worker
-   npx wrangler@4 login
-   npx wrangler@4 secret put VAPID_PRIVATE_KEY   # paste the private key
-   npx wrangler@4 deploy --var VAPID_PUBLIC_KEY:<the public key>
-   # prints https://fridgeboard-push.<you>.workers.dev
-   ```
-   The public key and `VAPID_SUBJECT` (optional: `mailto:` plus an email; it defaults to the app's URL) live as variables in the Cloudflare dashboard, not in `wrangler.toml`. `keep_vars = true` stops later deploys from wiping them. Check it with `https://fridgeboard-push.<you>.workers.dev/health`: it should say `"configured":true`.
-4. **Point the app at it:** in `.env.local`, set `VITE_VAPID_PUBLIC_KEY` (the public key) and `VITE_PUSH_URL` (the Worker URL). Then run `npm run deploy` again.
-5. **On each phone:** Settings → Notifications → **Turn on notifications**, then **Send me a test**.
-   - **iPhone:** needs iOS 16.4 or later, and only works from the Home Screen app.
-   - **Android:** works in Chrome, installed or not.
-
-What you'll get:
-
-| When                         | Notification                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| Your partner starts a trip   | “Sam is at Harris Teeter: shopping solo with 6 items. Add anything you need now.” |
-| Your partner joins your trip | “Sam joined your Target trip”                                                     |
-| Your partner ends a trip     | “Sam finished at Target: 14 items checked off.”                                   |
-| Your partner adds groceries  | “Alex added 3 items: Eggs, Milk, Bread”. Quick adds merge into one notification   |
-| A receipt is saved           | “Alex saved a Target receipt: $162.60 added to spending.”                         |
-| Spending passes the budget   | “November spending passed 80% of budget”, then “November is over budget”          |
-
-Tapping a notification opens the right screen (a trip opens that store's list; receipts open Spend). In Settings each phone can turn kinds off, snooze for an hour or until 8 AM, and set quiet hours. Settings also lists every phone that gets notifications, so either of you can remove an old one. Signing out or leaving the household stops that phone's notifications.
+One-time move from Firebase to Cloudflare, local development included: [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md).
+Notifications from a phone: [docs/NOTIFICATIONS-FROM-PHONE.md](docs/NOTIFICATIONS-FROM-PHONE.md). Receipt reading uses
+Gemini through Firebase AI Logic's free tier (Firebase console → AI Logic → Get started → Gemini Developer API).
 
 ## Automatic deploys
 
-Pushes to `main` are tested and deployed automatically by GitHub Actions. Pull requests run the same checks. One-time setup: [docs/AUTO-DEPLOY.md](docs/AUTO-DEPLOY.md).
+Pushes to `main` are tested and deployed to Cloudflare by GitHub Actions (D1 migrations first). Pull requests run the
+same checks. One-time setup: [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md) step 3.
 
 ## Scripts
 
-| Command                | What it does                                               |
-| ---------------------- | ---------------------------------------------------------- |
-| `npm run dev:local`    | App against local emulators                                |
-| `npm run dev`          | App against your real Firebase project (uses `.env.local`) |
-| `npm run emulators`    | Start local Auth + Firestore emulators                     |
-| `npm test`             | Unit tests (sorting, totals, parsing, activity, receipts)  |
-| `npm run test:rules`   | Security-rule tests against the Firestore emulator         |
-| `npm run typecheck`    | TypeScript check                                           |
-| `npm run build`        | Production build into `dist/`                              |
-| `npm run deploy`       | Build + deploy hosting and Firestore rules                 |
-| `npm run format`       | Prettier over the whole repo                               |
-| `npm run format:check` | Fails on any file Prettier would change (CI runs it)       |
+| Command                | What it does                                                 |
+| ---------------------- | ------------------------------------------------------------ |
+| `npm run dev`          | The app on Vite; `/api` goes to `npm run dev:api`            |
+| `npm run dev:api`      | The Worker locally, with a local D1 and Durable Object       |
+| `npm test`             | Unit tests (app, sync engine, Worker routes and write rules) |
+| `npm run typecheck`    | TypeScript check, app and Worker                             |
+| `npm run build`        | Production build into `dist/`                                |
+| `npm run deploy`       | Build + deploy the Worker (GitHub does this on every merge)  |
+| `npm run format`       | Prettier over the whole repo                                 |
+| `npm run format:check` | Fails on any file Prettier would change (CI runs it)         |
 
 ## Formatting and the pre-commit hook
 
@@ -138,12 +61,14 @@ in `.prettierignore`). Line endings are LF on every OS (`.gitattributes`).
 ## How it's built
 
 - **Vite + React + TypeScript**, with `vite-plugin-pwa` for the service worker and manifest
-- **Firebase Auth** (Google) and **Cloud Firestore** with a persistent offline cache
-- **Security rules** (`firestore.rules`):
-  - Only household members can read anything.
-  - Joining needs the current invite code.
-  - Activity entries can only be created, as yourself, with a server timestamp. They can never be edited or deleted.
-- Every item change writes its activity entry **in the same atomic batch**, so the log can't miss a change even without a server.
+- **Cloudflare** ([ADR 0001](docs/adr/0001-cloudflare-stack.md)): one Worker serves the app and `/api` at
+  stocked.thehand.app behind **Access** (Jazz and Mads only). Documents keep their Firestore paths in **D1**; every
+  write goes through the household's **Durable Object**, in order, and out to both phones over a WebSocket at once.
+- The app keeps calling Firestore-style `doc`, `onSnapshot` and `writeBatch`: `src/shared/services/db/` implements
+  them on a device copy in IndexedDB, so it opens instantly and works offline in the store.
+- The Worker only lets a member write their household and their own profile. Every item change writes its activity
+  entry **in the same write**, so the log can't miss a change.
+- **Firebase** is only Gemini now (AI Logic's free tier), for receipts and recipes.
 
 ```
 src/
@@ -154,15 +79,15 @@ src/
     trips/      shopping together or solo
     spend/      receipts, spending, budget, settle up, recaps
     meals/      meal plan and recipe box
-    household/  sign-in, onboarding, settings
+    household/  sign-in, first open (bring over from Firebase), settings
     activity/   the activity feed
     notifications/  push subscriptions and the notification settings
   shared/       used by two or more features: components (shadcn ui, icons), models (types,
-                stores, money, text, categories, lists), services (Firebase, auth, converters),
-                hooks (live Firestore hooks), utils
-worker/         push relay (Cloudflare Worker): Web Push encryption + VAPID, no dependencies
+                stores, money, text, categories, lists), services (db: the sync, auth, Gemini config,
+                converters), hooks (live data hooks), utils
+worker/         the Worker: /api routes, the household hub (Durable Object), D1 store and migrations,
+                Web Push encryption + VAPID, voice add
 public/push-sw.js  shows and merges notifications on the phone
-tests/          security-rule and relay tests (run inside the Firestore emulator)
 ```
 
 ## What's next
