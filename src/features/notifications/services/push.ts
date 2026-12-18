@@ -8,10 +8,10 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { useEffect, useState } from "react";
 import { isIOS, isStandalone } from "../../../shared/services/auth";
-import { auth, db } from "../../../shared/services/firebase";
+import { db } from "../../../shared/services/firebase";
 
 /** Switches a phone can turn off. Keep in sync with PREFS in worker/src/messages.ts. */
 export type PushKind =
@@ -54,11 +54,9 @@ export interface PhoneSettings {
 }
 
 const env = import.meta.env;
-const RELAY_URL = (env.VITE_PUSH_URL ?? "").replace(/\/$/, "");
-
-/** The relay's base URL, or '' when the app was built without one. */
+/** Where voice add and notifications are sent: Stocked's own server, at the same address as the app. */
 export function relayUrl(): string {
-  return RELAY_URL;
+  return `${location.origin}/api`;
 }
 const VAPID_PUBLIC_KEY = env.VITE_VAPID_PUBLIC_KEY ?? "";
 
@@ -70,7 +68,7 @@ export type PushSupport =
   | "denied"; // the person blocked notifications
 
 export function pushSupport(): PushSupport {
-  if (!RELAY_URL || !VAPID_PUBLIC_KEY) return "not-configured";
+  if (!VAPID_PUBLIC_KEY) return "not-configured";
   if (isIOS() && !isStandalone()) return "needs-install";
   if (
     !("serviceWorker" in navigator) ||
@@ -338,21 +336,13 @@ export async function notify(
   kind: NotifyKind,
   data: NotifyData = {},
 ): Promise<NotifyResult> {
-  if (!RELAY_URL)
-    return {
-      ok: false,
-      error: "This app was built without a notification relay.",
-    };
-  if (!auth.currentUser) return { ok: false, error: "Sign in first." };
+  void hid; // one household per server; kept so callers read the same
   try {
-    const token = await auth.currentUser.getIdToken();
-    const res = await fetch(`${RELAY_URL}/notify`, {
+    const res = await fetch("/api/notify", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ householdId: hid, kind, data }),
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, data }),
       keepalive: true,
     });
     const body = (await res.json().catch(() => ({}))) as {

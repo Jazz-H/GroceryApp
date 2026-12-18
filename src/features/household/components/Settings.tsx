@@ -1,10 +1,8 @@
 import { useState } from "react";
-import type { User } from "firebase/auth";
+import type { AppUser as User } from "../../../shared/models/types";
 import { isStandalone, signOut } from "../../../shared/services/auth";
 import {
-  leaveHousehold,
   renameHousehold,
-  rotateInviteCode,
   updateMember,
   updateZoneOrder,
 } from "../services/household";
@@ -36,7 +34,6 @@ export function Settings({
   return (
     <section className="settings">
       <ScreenHead title="Settings" household={household} />
-      <Invite household={household} uid={user.uid} />
       <Household_ household={household} />
       <You household={household} uid={user.uid} />
       <Notifications household={household} uid={user.uid} />
@@ -66,67 +63,10 @@ export function Settings({
           >
             Sign out
           </button>
-          <LeaveButton household={household} uid={user.uid} />
         </div>
         <AppVersion />
       </div>
     </section>
-  );
-}
-
-function Invite({ household, uid }: { household: Household; uid: string }) {
-  const [copied, setCopied] = useState(false);
-  const full = household.memberIds.length >= 6;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(household.inviteCode);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard refused: the code is selectable text */
-    }
-  }
-  async function share() {
-    const text = `Join our grocery list on Stocked: open ${location.origin}, sign in, and enter code ${household.inviteCode}`;
-    if (navigator.share)
-      await navigator
-        .share({ title: "Stocked invite", text })
-        .catch(() => undefined);
-    else await copy();
-  }
-  return (
-    <div className="card">
-      <h2>Invite</h2>
-      <p className="muted">
-        Your partner signs in with Google, chooses “Join with a code”, and
-        enters:
-      </p>
-      <div className="invite-code" aria-label="Invite code">
-        {household.inviteCode}
-      </div>
-      <div className="row-actions">
-        <button className="btn primary" onClick={share} disabled={full}>
-          Share invite
-        </button>
-        <button className="btn ghost" onClick={copy}>
-          {copied ? "Copied" : "Copy code"}
-        </button>
-        <button
-          className="btn link"
-          onClick={() => rotateInviteCode(household, uid)}
-        >
-          New code
-        </button>
-      </div>
-      <div className="members">
-        {household.memberIds.map((id) => (
-          <span key={id} className="member">
-            <Avatar member={household.members[id]} />{" "}
-            {household.members[id]?.name ?? "Member"}
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -280,40 +220,6 @@ function ZoneOrder({ household }: { household: Household }) {
   );
 }
 
-function LeaveButton({
-  household,
-  uid,
-}: {
-  household: Household;
-  uid: string;
-}) {
-  const [confirm, setConfirm] = useState(false);
-  if (!confirm)
-    return (
-      <button className="btn link danger-text" onClick={() => setConfirm(true)}>
-        Leave household
-      </button>
-    );
-  return (
-    <span className="confirm-inline">
-      Leave {household.name}? You’ll need a new code to rejoin.
-      <button className="btn small ghost" onClick={() => setConfirm(false)}>
-        Stay
-      </button>
-      <button
-        className="btn small danger"
-        onClick={async () => {
-          // Remove this phone's notifications while still a member (afterwards it can't).
-          await disablePush(household.id).catch(() => undefined);
-          await leaveHousehold(household, uid);
-        }}
-      >
-        Leave
-      </button>
-    </span>
-  );
-}
-
 function AppVersion() {
   const [status, setStatus] = useState<string | null>(null);
   async function check() {
@@ -331,7 +237,7 @@ function AppVersion() {
     <div className="row-actions version-row">
       <span className="hint">
         Stocked {__APP_VERSION__} · built {__BUILD_ID__} UTC
-        {usingEmulators ? " · local emulators" : ""}
+        {usingEmulators ? " · local dev" : ""}
       </span>
       <button className="btn small ghost" onClick={check}>
         Check for updates

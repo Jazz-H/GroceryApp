@@ -23,7 +23,7 @@ export function VoiceAdd({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
-  const endpoint = `${relay}/add`;
+  const endpoint = `${relay}/voice/add`;
 
   async function make() {
     setBusy(true);

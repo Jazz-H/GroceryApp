@@ -10,7 +10,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import type { User } from "firebase/auth";
+import type { AppUser as User } from "../../../shared/models/types";
 import {
   addItems,
   deleteItems,

@@ -1,3 +1,6 @@
+> **Superseded Dec 18, 2026:** Stocked moved to Cloudflare. Use [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). This is
+> kept as the record of the Firebase setup.
+
 # Go live: get Stocked on both phones
 
 About 20 minutes. Everything is free and needs no credit card.

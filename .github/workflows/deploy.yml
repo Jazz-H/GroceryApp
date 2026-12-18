@@ -1,5 +1,8 @@
 # Every push to main (for example a merged pull request) is tested and, if green, goes live at
-# https://fridgeboard-642b9.web.app. Phones pick it up via the in-app "Update" banner.
+# https://stocked.thehand.app on Cloudflare (docs/adr/0001-cloudflare-stack.md): the app and its API in one Worker,
+# D1 migrations applied first. Phones pick it up via the in-app "Update" banner.
+#
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (Workers, D1 and Workers Routes edit) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
 
 on:
@@ -21,16 +24,15 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
       - run: npm ci
 
       - name: Lint, typecheck and test
@@ -39,56 +41,23 @@ jobs:
           npm run lint
           npm run typecheck
           npm test
-          npm run test:rules
 
-      - name: Firebase config for the build
+      - name: Firebase (Gemini) config for the build
         run: node scripts/write-env.mjs
         env:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
-          VITE_PUSH_URL: ${{ vars.VITE_PUSH_URL }}
 
       - run: npm run build
 
-      - name: Deploy to Firebase (Hosting + Firestore rules)
-        env:
-          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FRIDGEBOARD_642B9 }}
+      - name: Deploy to Cloudflare
+        working-directory: worker
         run: |
-          if [ -z "$SERVICE_ACCOUNT" ]; then
-            echo "::error::Missing secret FIREBASE_SERVICE_ACCOUNT_FRIDGEBOARD_642B9. See docs/AUTO-DEPLOY.md."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID. See docs/CLOUDFLARE-SETUP.md."
             exit 1
           fi
-          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx firebase deploy --only hosting,firestore:rules --project "$FIREBASE_PROJECT_ID" --non-interactive --message "GitHub ${GITHUB_SHA::7}"
-
-  push-relay:
-    # Optional: redeploys the notification relay on every deploy when a Cloudflare token exists.
-    # The VAPID public key and subject come from repo variables, so a deploy never blanks them.
-    needs: deploy
-    runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
-      VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: vars
-        run: |
-          args=""
-          # Fall back to the public key committed in push-config.json.
-          if [ -z "$VAPID_PUBLIC_KEY" ] && [ -f push-config.json ]; then
-            VAPID_PUBLIC_KEY=$(node -p "require('./push-config.json').publicKey || ''")
-          fi
-          if [ -n "$VAPID_PUBLIC_KEY" ]; then args="$args --var VAPID_PUBLIC_KEY:$VAPID_PUBLIC_KEY"; fi
-          if [ -n "$VAPID_SUBJECT" ]; then args="$args --var VAPID_SUBJECT:$VAPID_SUBJECT"; fi
-          echo "args=$args" >> "$GITHUB_OUTPUT"
-      - name: Deploy push relay
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          workingDirectory: worker
-          command: deploy${{ steps.vars.outputs.args }}
+          npx --yes wrangler@4 d1 migrations apply stocked --remote
+          npx --yes wrangler@4 deploy --message "GitHub ${GITHUB_SHA::7}"

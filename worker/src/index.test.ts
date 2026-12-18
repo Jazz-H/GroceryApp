@@ -3,16 +3,19 @@ import { beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error: no types
 import ece from "http_ece";
 import {
-  handle,
+  handle as route,
   inQuietHours,
+  people,
   resetRateLimits,
-  uidFromToken,
   type Env,
+  type HubCall,
 } from "./index";
+import { memoryStore, Writer, type Row } from "./store";
 import { bytesToB64url } from "./webpush";
+import { resetVoiceLimits } from "./voice";
 
-const unsignedToken = (uid: string) =>
-  `${btoa(JSON.stringify({ alg: "none" }))}.${btoa(JSON.stringify({ user_id: uid, sub: uid }))}.`;
+// The signed-in member stands in for Access: tests pass the uid straight through.
+const unsignedToken = (uid: string) => uid;
 
 async function makeEnv(): Promise<Env> {
   const keys = (await crypto.subtle.generateKey(
@@ -27,9 +30,11 @@ async function makeEnv(): Promise<Env> {
     VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey("jwk", keys.privateKey))
       .d!,
     VAPID_SUBJECT: "mailto:test@example.com",
-    FIREBASE_PROJECT_ID: "demo",
-    ALLOWED_ORIGINS: "https://demo.web.app",
-  };
+    HOUSEHOLD: "h1",
+    PEOPLE: "alex@example.com:alex,sam@example.com:sam",
+    ACCESS_TEAM: "https://team.cloudflareaccess.com",
+    ACCESS_AUD: "aud",
+  } as Env;
 }
 
 type Extra = Record<string, unknown>;
@@ -48,74 +53,53 @@ function phone(
     auth,
     endpoint: `https://push.example.com/${id}`,
     doc: {
-      name: `projects/demo/databases/(default)/documents/households/h1/pushSubs/${id}`,
-      fields: {
-        uid: { stringValue: uid },
-        endpoint: { stringValue: `https://push.example.com/${id}` },
-        p256dh: { stringValue: bytesToB64url(ua.getPublicKey()) },
-        auth: { stringValue: bytesToB64url(auth) },
-        prefs: {
-          mapValue: {
-            fields: Object.fromEntries(
-              Object.entries(prefs).map(([k, v]) => [k, { booleanValue: v }]),
-            ),
-          },
-        },
+      path: `households/h1/pushSubs/${id}`,
+      rev: 1,
+      data: {
+        uid,
+        endpoint: `https://push.example.com/${id}`,
+        p256dh: bytesToB64url(ua.getPublicKey()),
+        auth: bytesToB64url(auth),
+        prefs,
         ...extra,
       },
-    },
+    } as Row,
   };
 }
-
-const household = (members: Record<string, string>) => ({
-  name: "projects/demo/databases/(default)/documents/households/h1",
-  fields: {
-    memberIds: {
-      arrayValue: {
-        values: Object.keys(members).map((m) => ({ stringValue: m })),
-      },
-    },
-    members: {
-      mapValue: {
-        fields: Object.fromEntries(
-          Object.entries(members).map(([id, name]) => [
-            id,
-            { mapValue: { fields: { name: { stringValue: name } } } },
-          ]),
-        ),
-      },
-    },
-  },
-});
 
 function fakeNetwork(
   phones: ReturnType<typeof phone>[],
   opts: {
-    firestoreStatus?: number;
+    noHousehold?: boolean;
     goneEndpoints?: string[];
     members?: Record<string, string>;
   } = {},
 ) {
   const members = opts.members ?? { alex: "Alex", sam: "Sam" };
+  const store = memoryStore();
+  if (!opts.noHousehold)
+    store.rows.set("households/h1", {
+      path: "households/h1",
+      rev: 1,
+      data: {
+        memberIds: Object.keys(members),
+        members: Object.fromEntries(
+          Object.entries(members).map(([id, name]) => [id, { name }]),
+        ),
+      },
+    });
+  for (const p of phones) store.rows.set(p.doc.path, p.doc);
+  const writer = new Writer(store, "h1");
   const pushes: { endpoint: string; body: Uint8Array; headers: Headers }[] = [];
   const deletes: string[] = [];
-  const firestoreAuth: string[] = [];
+  const hub: HubCall = async (_path, uid, init) => {
+    const body = JSON.parse(String(init.body));
+    for (const o of body.ops ?? []) if (o.op === "delete") deletes.push(o.path);
+    const out = await writer.apply(body, uid, Date.now());
+    return Response.json(out);
+  };
   const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("firestore.googleapis.com")) {
-      firestoreAuth.push(new Headers(init?.headers).get("Authorization") ?? "");
-      if (init?.method === "DELETE") {
-        deletes.push(url);
-        return new Response("{}");
-      }
-      if (opts.firestoreStatus)
-        return new Response("{}", { status: opts.firestoreStatus });
-      if (url.endsWith("/households/h1"))
-        return new Response(JSON.stringify(household(members)));
-      return new Response(
-        JSON.stringify({ documents: phones.map((p) => p.doc) }),
-      );
-    }
     pushes.push({
       endpoint: url,
       body: new Uint8Array(init!.body as ArrayBuffer),
@@ -125,23 +109,46 @@ function fakeNetwork(
       status: opts.goneEndpoints?.includes(url) ? 410 : 201,
     });
   }) as typeof fetch;
-  return { fetchFn, pushes, deletes, firestoreAuth };
+  return {
+    fetchFn: Object.assign(fetchFn, { store, hub }),
+    pushes,
+    deletes,
+    store,
+  };
+}
+
+function handle(
+  request: Request,
+  env: Env,
+  fetchFn?: typeof fetch & {
+    store?: ReturnType<typeof memoryStore>;
+    hub?: HubCall;
+  },
+  now?: number,
+) {
+  const uid = request.headers.get("X-Test-Uid");
+  return route(request, {
+    env,
+    store: fetchFn?.store ?? memoryStore(),
+    hub: fetchFn?.hub ?? (async () => Response.json({})),
+    fetchFn,
+    now,
+    whoIs: async () => (uid ? { uid, email: `${uid}@example.com` } : null),
+  });
 }
 
 function notify(token: string | null, body: object) {
-  return new Request("https://relay.example.com/notify", {
+  return new Request("https://stocked.example.com/api/notify", {
     method: "POST",
     headers: {
-      Origin: "https://demo.web.app",
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token ? { "X-Test-Uid": token } : {}),
     },
     body: JSON.stringify(body),
   });
 }
 
 const msg = {
-  householdId: "h1",
   kind: "adds",
   data: { items: ["Eggs", "Milk"], count: 2 },
 };
@@ -176,10 +183,6 @@ describe("push relay", () => {
       failed: 0,
       targets: 1,
     });
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://demo.web.app",
-    );
-    expect(net.firestoreAuth[0]).toBe(`Bearer ${token}`); // reads with the sender's own token
     expect(net.pushes).toHaveLength(1);
     expect(net.pushes[0].endpoint).toBe(sam.endpoint);
     expect(net.pushes[0].headers.get("Content-Encoding")).toBe("aes128gcm");
@@ -203,11 +206,7 @@ describe("push relay", () => {
     const sam = phone("sam");
     const net = fakeNetwork([sam]);
     const send = (kind: string, data: object) =>
-      handle(
-        notify(unsignedToken("alex"), { householdId: "h1", kind, data }),
-        env,
-        net.fetchFn,
-      );
+      handle(notify(unsignedToken("alex"), { kind, data }), env, net.fetchFn);
     await send("trip_start", { store: "target", mode: "solo", open: 3 });
     await send("trip_join", { store: "ht" });
     await send("trip_end", { store: "ht", checked: 12 });
@@ -259,7 +258,6 @@ describe("push relay", () => {
     expect((await res.json()).targets).toBe(0);
     const trip = await handle(
       notify(unsignedToken("alex"), {
-        householdId: "h1",
         kind: "trip_start",
         data: {},
       }),
@@ -272,31 +270,15 @@ describe("push relay", () => {
   it("skips snoozed phones and phones in quiet hours", async () => {
     const env = await makeEnv();
     const now = Date.parse("2026-11-10T03:00:00Z"); // 10pm in New York
-    const snoozed = phone(
-      "sam",
-      {},
-      { mutedUntil: { integerValue: String(now + 60_000) } },
-    );
+    const snoozed = phone("sam", {}, { mutedUntil: now + 60_000 });
     const quiet = phone(
       "sam",
       {},
       {
-        quiet: {
-          mapValue: {
-            fields: {
-              start: { integerValue: "22" },
-              end: { integerValue: "7" },
-              tz: { stringValue: "America/New_York" },
-            },
-          },
-        },
+        quiet: { start: 22, end: 7, tz: "America/New_York" },
       },
     );
-    const awake = phone(
-      "sam",
-      {},
-      { mutedUntil: { integerValue: String(now - 1) } },
-    );
+    const awake = phone("sam", {}, { mutedUntil: { __ts: now - 1 } });
     const net = fakeNetwork([snoozed, quiet, awake]);
     const res = await handle(
       notify(unsignedToken("alex"), msg),
@@ -336,7 +318,7 @@ describe("push relay", () => {
     const alex = phone("alex");
     const net = fakeNetwork([alex, phone("sam")]);
     await handle(
-      notify(unsignedToken("alex"), { householdId: "h1", kind: "test" }),
+      notify(unsignedToken("alex"), { kind: "test" }),
       env,
       net.fetchFn,
     );
@@ -351,7 +333,6 @@ describe("push relay", () => {
     const net = fakeNetwork([alex, sam, muted]);
     await handle(
       notify(unsignedToken("alex"), {
-        householdId: "h1",
         kind: "recap",
         data: {
           month: "October",
@@ -388,7 +369,6 @@ describe("push relay", () => {
     const net = fakeNetwork([alex, sam, off]);
     await handle(
       notify(unsignedToken("alex"), {
-        householdId: "h1",
         kind: "week_recap",
         data: {
           week: "Nov 2–8",
@@ -428,7 +408,7 @@ describe("push relay", () => {
       statuses.push(
         (
           await handle(
-            notify(unsignedToken("alex"), { householdId: "h1", kind: "test" }),
+            notify(unsignedToken("alex"), { kind: "test" }),
             env,
             net.fetchFn,
           )
@@ -447,16 +427,12 @@ describe("push relay", () => {
       net.fetchFn,
     );
     expect(await res.json()).toMatchObject({ sent: 0, removed: 1 });
-    expect(net.deletes[0]).toContain(sam.doc.name);
+    expect(net.deletes[0]).toBe(sam.doc.path);
+    expect(net.store.rows.get(sam.doc.path)?.data).toBeNull();
   });
 
   it("refuses non-members and signed-out callers", async () => {
     const env = await makeEnv();
-    const denied = fakeNetwork([], { firestoreStatus: 403 });
-    expect(
-      (await handle(notify(unsignedToken("mallory"), msg), env, denied.fetchFn))
-        .status,
-    ).toBe(403);
     const notListed = fakeNetwork([phone("sam")], { members: { sam: "Sam" } });
     expect(
       (
@@ -467,12 +443,12 @@ describe("push relay", () => {
         )
       ).status,
     ).toBe(403);
-    expect((await handle(notify(null, msg), env, denied.fetchFn)).status).toBe(
-      401,
-    );
+    expect(
+      (await handle(notify(null, msg), env, notListed.fetchFn)).status,
+    ).toBe(401);
   });
 
-  it("says clearly when the relay is missing its keys, with CORS headers", async () => {
+  it("says clearly when push keys are missing", async () => {
     const env = { ...(await makeEnv()), VAPID_PUBLIC_KEY: "" };
     const res = await handle(
       notify(unsignedToken("alex"), msg),
@@ -481,17 +457,9 @@ describe("push relay", () => {
     );
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ code: "not-configured" });
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://demo.web.app",
-    );
-    const health = await handle(
-      new Request("https://relay.example.com/health"),
-      env,
-    );
-    expect(await health.json()).toEqual({ ok: false, configured: false });
   });
 
-  it("turns unexpected errors into a 500 with CORS headers", async () => {
+  it("turns unexpected errors into a 500", async () => {
     const env = { ...(await makeEnv()), VAPID_PRIVATE_KEY: "not-a-key" };
     const res = await handle(
       notify(unsignedToken("alex"), msg),
@@ -500,59 +468,32 @@ describe("push relay", () => {
     );
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ code: "relay-error" });
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://demo.web.app",
-    );
   });
 
   it("validates input", async () => {
     const env = await makeEnv();
-    const net = fakeNetwork([]);
     const res = await handle(
       notify(unsignedToken("alex"), { ...msg, kind: "spam" }),
       env,
-      net.fetchFn,
+      fakeNetwork([]).fetchFn,
     );
     expect(res.status).toBe(400);
   });
 
-  it("answers CORS preflight", async () => {
+  it("reads a recipe link for a signed-in member", async () => {
     const env = await makeEnv();
-    const res = await handle(
-      new Request("https://relay.example.com/notify", {
-        method: "OPTIONS",
-        headers: { Origin: "https://demo.web.app" },
-      }),
-      env,
-    );
-    expect(res.status).toBe(204);
-    expect(res.headers.get("Access-Control-Allow-Headers")).toContain(
-      "Authorization",
-    );
-  });
-
-  it("reads a recipe link for a signed-in user", async () => {
-    const env = await makeEnv();
-    const calls: string[] = [];
-    const fetchFn = (async (input: RequestInfo | URL) => {
-      const url = String(input);
-      calls.push(url);
-      if (url.includes("firestore.googleapis.com")) return new Response("{}");
-      return new Response(
+    const fetchFn = (async () =>
+      new Response(
         '<script type="application/ld+json">{"@type":"Recipe","name":"Tacos","recipeIngredient":["1 lb beef","8 tortillas"]}</script>',
-      );
-    }) as typeof fetch;
-    const req = (token: string | null, url: string) =>
-      new Request("https://relay.example.com/recipe", {
+      )) as unknown as typeof fetch;
+    const req = (uid: string | null, url: string) =>
+      new Request("https://stocked.example.com/api/recipe", {
         method: "POST",
-        headers: {
-          Origin: "https://demo.web.app",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: uid ? { "X-Test-Uid": uid } : {},
         body: JSON.stringify({ url }),
       });
     const ok = await handle(
-      req(unsignedToken("alex"), "https://cooking.example.com/tacos"),
+      req("alex", "https://cooking.example.com/tacos"),
       env,
       fetchFn,
     );
@@ -561,23 +502,144 @@ describe("push relay", () => {
       ingredients: ["1 lb beef", "8 tortillas"],
       text: "",
     });
-    expect(calls[0]).toContain("/documents/users/alex");
     expect(
       (await handle(req(null, "https://x.com"), env, fetchFn)).status,
     ).toBe(401);
     expect(
-      (
-        await handle(
-          req(unsignedToken("alex"), "http://127.0.0.1/"),
-          env,
-          fetchFn,
-        )
-      ).status,
+      (await handle(req("alex", "http://127.0.0.1/"), env, fetchFn)).status,
     ).toBe(400);
   });
+});
 
-  it("reads the uid from a Firebase token", () => {
-    expect(uidFromToken(unsignedToken("sam"))).toBe("sam");
-    expect(uidFromToken("garbage")).toBeNull();
+describe("api", () => {
+  const call = (
+    net: ReturnType<typeof fakeNetwork>,
+    env: Env,
+    uid: string | null,
+    path: string,
+    body?: object,
+  ) =>
+    handle(
+      new Request(`https://stocked.example.com${path}`, {
+        method: body ? "POST" : "GET",
+        headers: uid ? { "X-Test-Uid": uid } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+      env,
+      net.fetchFn,
+    );
+
+  it("says who's signed in, with their name from the household", async () => {
+    const env = await makeEnv();
+    const net = fakeNetwork([]);
+    expect(await (await call(net, env, "sam", "/api/me")).json()).toEqual({
+      uid: "sam",
+      email: "sam@example.com",
+      name: "Sam",
+      householdId: "h1",
+    });
+    expect((await call(net, env, null, "/api/me")).status).toBe(401);
+  });
+
+  it("writes through the hub and syncs changes after a revision, deletes included", async () => {
+    const env = await makeEnv();
+    const net = fakeNetwork([]);
+    const start = (await (
+      await call(net, env, "alex", "/api/sync?since=0")
+    ).json()) as { rev: number };
+    await call(net, env, "alex", "/api/write", {
+      id: "w1",
+      ops: [
+        { op: "set", path: "households/h1/items/a", data: { name: "Milk" } },
+      ],
+    });
+    await call(net, env, "alex", "/api/write", {
+      ops: [{ op: "delete", path: "households/h1/items/a" }],
+    });
+    const after = (await (
+      await call(net, env, "sam", `/api/sync?since=${start.rev}`)
+    ).json()) as {
+      docs: { p: string; d: unknown }[];
+    };
+    expect(after.docs.map((d) => [d.p, d.d])).toEqual([
+      ["households/h1/items/a", null],
+    ]);
+  });
+
+  it("reads the Access list of people", () => {
+    expect(
+      people({ PEOPLE: " Jazz@Example.com:u1 , mads@example.com:u2" }),
+    ).toEqual(
+      new Map([
+        ["jazz@example.com", "u1"],
+        ["mads@example.com", "u2"],
+      ]),
+    );
+  });
+});
+
+describe("voice add", () => {
+  beforeEach(() => resetVoiceLimits());
+
+  async function setup() {
+    const env = await makeEnv();
+    const net = fakeNetwork([]);
+    const key = "h1.alex.abcdefghijklmnopqrstuvwxyz0123456789";
+    const hash = [
+      ...new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+      ),
+    ]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    net.store.rows.set(`households/h1/voiceKeys/${hash}`, {
+      path: `households/h1/voiceKeys/${hash}`,
+      rev: 1,
+      data: { uid: "alex", label: "iPhone" },
+    });
+    net.store.rows.set(`households/h1/voiceOpen/${hash}`, {
+      path: `households/h1/voiceOpen/${hash}`,
+      rev: 1,
+      data: { names: ["milk"] },
+    });
+    const say = (k: string, text: string) =>
+      handle(
+        new Request("https://stocked.example.com/api/voice/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: k, text }),
+        }),
+        env,
+        net.fetchFn,
+      );
+    return { net, key, hash, say };
+  }
+
+  it("adds what was said, skips what's already on the list, without a sign-in", async () => {
+    const { net, key, hash, say } = await setup();
+    const res = await say(key, "milk and eggs");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toMatch(/eggs/i);
+    const items = [...net.store.rows.values()].filter((r) =>
+      r.path.includes("/items/"),
+    );
+    expect(items.map((r) => r.data?.name)).toEqual(["Eggs"]);
+    expect(items[0].data?.createdBy).toBe("alex");
+    expect(
+      net.store.rows.get(`households/h1/voiceOpen/${hash}`)?.data?.names,
+    ).toEqual(["milk", "eggs"]);
+  });
+
+  it("refuses a key that isn't saved, or is for another household", async () => {
+    const { say } = await setup();
+    expect(
+      (await say("h1.alex.zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "eggs"))
+        .status,
+    ).toBe(403);
+    expect(
+      (await say("h2.alex.abcdefghijklmnopqrstuvwxyz0123456789", "eggs"))
+        .status,
+    ).toBe(403);
+    expect((await say("nonsense", "eggs")).status).toBe(401);
   });
 });

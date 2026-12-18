@@ -1,61 +1,25 @@
+// Since the move to Cloudflare (docs/adr/0001-cloudflare-stack.md), Firebase does one job: it reaches Gemini
+// through AI Logic's free tier to read receipt photos and recipes. Sign-in is Cloudflare Access and the data is
+// Stocked's own sync (./db). The Firebase app has no sign-in and no database; it only carries the web config.
 import { initializeApp } from "firebase/app";
-import {
-  browserLocalPersistence,
-  connectAuthEmulator,
-  GoogleAuthProvider,
-  indexedDBLocalPersistence,
-  initializeAuth,
-  browserPopupRedirectResolver,
-} from "firebase/auth";
-import {
-  connectFirestoreEmulator,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-} from "firebase/firestore";
 
 const env = import.meta.env;
+/** Local dev without Cloudflare (VITE_USE_EMULATORS): sample answers instead of Gemini. */
 export const usingEmulators = env.VITE_USE_EMULATORS === "true";
 
-const config = usingEmulators
-  ? {
-      apiKey: "demo-key",
-      authDomain: "localhost",
-      projectId: "demo-fridgeboard",
-      appId: "demo",
-    }
-  : {
-      apiKey: env.VITE_FIREBASE_API_KEY,
-      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-      projectId: env.VITE_FIREBASE_PROJECT_ID,
-      appId: env.VITE_FIREBASE_APP_ID,
-      messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    };
+const config = {
+  apiKey: env.VITE_FIREBASE_API_KEY,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: env.VITE_FIREBASE_PROJECT_ID,
+  appId: env.VITE_FIREBASE_APP_ID,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+};
 
-/** False until .env.local is filled in (or emulators are turned on). The app shows setup help instead. */
-export const isConfigured = Boolean(config.apiKey && config.projectId);
+/** False until the Firebase web config is in the build; receipt and recipe reading say so. */
+export const aiConfigured = Boolean(config.apiKey && config.projectId);
 
 export const app = initializeApp(
-  isConfigured ? config : { apiKey: "missing", projectId: "missing" },
+  aiConfigured ? config : { apiKey: "missing", projectId: "missing" },
 );
 
-export const auth = initializeAuth(app, {
-  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
-  popupRedirectResolver: browserPopupRedirectResolver,
-});
-
-// Offline-first: reads come from the local cache instantly and writes queue while offline.
-export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
-});
-
-if (usingEmulators) {
-  const host = location.hostname;
-  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-  connectFirestoreEmulator(db, host, 8080);
-}
-
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: "select_account" });
+export { db } from "./db";

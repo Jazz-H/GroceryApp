@@ -1,6 +1,6 @@
 # One-time notification setup that runs entirely on GitHub, so it can be started from a phone.
 #
-# Needs one repository secret: CLOUDFLARE_API_TOKEN (Cloudflare → My Profile → API Tokens →
+# Needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Cloudflare → My Profile → API Tokens →
 # "Edit Cloudflare Workers" template). Then: Actions → "Set up notifications" → Run workflow.
 #
 # It makes a fresh VAPID key pair, puts the private half straight into the relay as a
@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 10
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Check inputs
         run: |
@@ -55,32 +56,22 @@ jobs:
         id: deploy
         working-directory: worker
         run: |
-          npx --yes wrangler@4 deploy --var "VAPID_PUBLIC_KEY:${{ steps.keys.outputs.public }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
-          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
-          if [ -z "$url" ]; then
-            echo "::error::Deployed, but no workers.dev URL was printed. In Cloudflare, open Workers & Pages once and pick a workers.dev subdomain, then run this again."
-            exit 1
-          fi
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          # Stocked's own Worker carries push since the move to Cloudflare (ADR 0001): build the app it serves,
+          # then deploy it with the new public key.
+          (cd .. && npm ci && node scripts/write-env.mjs && echo "VITE_VAPID_PUBLIC_KEY=${{ steps.keys.outputs.public }}" >> .env.production.local && npm run build)
+          npx --yes wrangler@4 deploy --var "VAPID_PUBLIC_KEY:${{ steps.keys.outputs.public }}"
+          echo "url=https://stocked.thehand.app/api" >> "$GITHUB_OUTPUT"
       - name: Store the private key in the relay
         working-directory: worker
         run: npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY < "$RUNNER_TEMP/vapid_private"
-      - name: Check the relay
-        run: |
-          for i in 1 2 3 4 5 6; do
-            body=$(curl -fsS "${{ steps.deploy.outputs.url }}/health" || true)
-            echo "health: $body"
-            if echo "$body" | grep -q '"configured":true'; then ok=1; break; fi
-            sleep 5
-          done
-          rm -f "$RUNNER_TEMP/vapid_private"
-          if [ -z "$ok" ]; then echo "::error::The relay didn't report configured:true."; exit 1; fi
+      - name: Clean up
+        run: rm -f "$RUNNER_TEMP/vapid_private"
       - name: Results
         run: |
           {
             echo "## Notifications relay is ready"
             echo
-            echo "Put these two public values in \`push-config.json\` (Claude can do this for you):"
+            echo "Put the public key in \`push-config.json\` (Claude can do this for you), then deploy:"
             echo
             echo '```json'
             echo "{ \"url\": \"${{ steps.deploy.outputs.url }}\", \"publicKey\": \"${{ steps.keys.outputs.public }}\" }"

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -50,8 +51,8 @@ export default defineConfig({
         // Push and notification-click handlers live in public/push-sw.js.
         importScripts: ["push-sw.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // Firebase's sign-in handler must always come from the network, never the app shell.
-        navigateFallbackDenylist: [/^\/__\//],
+        // The API and Cloudflare Access's sign-in pages must always come from the network, never the app shell.
+        navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
@@ -66,8 +67,9 @@ export default defineConfig({
       },
     }),
   ],
-  // Firebase is most of the bundle; it's precached by the service worker, so one chunk is fine.
   build: { chunkSizeWarningLimit: 1200 },
+  // `npm run dev` talks to `wrangler dev` (cd worker && npx wrangler@4 dev) for /api, live socket included.
+  server: { proxy: { "/api": { target: "http://127.0.0.1:8787", ws: true } } },
   test: {
     include: ["src/**/*.test.ts", "worker/**/*.test.ts"],
   },

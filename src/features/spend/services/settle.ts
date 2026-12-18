@@ -4,7 +4,7 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { db } from "../../../shared/services/firebase";
 
 const settlements = (hid: string) =>

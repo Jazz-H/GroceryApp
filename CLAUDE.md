@@ -7,8 +7,9 @@ each store and check it off live together or solo, then snap the receipt and kno
 (after the location spike), then more of the "Delight" ideas (suggestions, faster adds). Status: the plan's §13.
 **Never:** payments or checkout inside the app, coupon clipping, watch apps or home-screen widgets (the plan's §3.4);
 an app for anyone outside the household.
-**Constraints:** a PWA on free plans only, no credit card: Firebase Spark (Hosting, Auth, Firestore, AI Logic's free
-Gemini tier) and a Cloudflare Workers free-plan push relay (`worker/`); receipt photos are never stored.
+**Constraints:** a PWA on free plans only, no credit card: Cloudflare (one Worker serving the app and `/api` at
+stocked.thehand.app, Access for sign-in, D1, a SQLite-backed Durable Object for live sync; ADR 0001), and Firebase
+only for AI Logic's free Gemini tier; receipt photos are never stored.
 
 Layout: By-Feature
 
@@ -20,8 +21,13 @@ By-Feature (the app has more than three Areas):
   the supporting features (household, activity, notifications).
 - `src/shared/{components,models,services,hooks,utils}/` for anything two or more features use (shadcn's `ui/` lives
   in `shared/components/ui`, which `src/index.css` names in `@source`).
-- App entry and shell at `src/`: `main.tsx`, `App.tsx`, `Shell.tsx`, `AppChrome.tsx`, `SetupNeeded.tsx`, `pwa.ts`,
-  `usePullToRefresh.ts` and the stylesheets. `worker/` (push relay) and `tests/` (rule tests) stay where they are.
+- App entry and shell at `src/`: `main.tsx`, `App.tsx`, `Shell.tsx`, `AppChrome.tsx`, `pwa.ts`,
+  `usePullToRefresh.ts` and the stylesheets.
+- Data: features call the Firestore-style API in `src/shared/services/db/` (`index.ts`; `engine.ts` is the sync and
+  device copy, `model.ts` the write rules shared with the Worker). Never import `firebase/firestore` or
+  `firebase/auth` outside `features/household/services/bringOver.ts` (the one-time move).
+- `worker/`: the Cloudflare Worker (`src/main.ts` entry, `index.ts` routes, `hub.ts` Durable Object, `store.ts` D1,
+  `migrations/`). `legacy*.ts` is the old relay, kept until Firebase is turned off. Setup: `docs/CLOUDFLARE-SETUP.md`.
 - Tests sit next to their code (`thing.test.ts`).
 
 ## Agent skills

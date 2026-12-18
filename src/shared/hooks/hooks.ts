@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
 import {
   collection,
   doc,
@@ -8,8 +7,9 @@ import {
   orderBy,
   query,
   where,
-} from "firebase/firestore";
-import { auth, db } from "../services/firebase";
+} from "../services/db";
+import { db } from "../services/firebase";
+import { engine, fetchMe } from "../services/db/engine";
 import type {
   ActivityEvent,
   CatalogEntry,
@@ -18,7 +18,7 @@ import type {
   Receipt,
   Settlement,
   Trip,
-  UserProfile,
+  AppUser,
 } from "../models/types";
 import {
   toActivity,
@@ -30,51 +30,54 @@ import {
   toTrip,
 } from "../services/convert";
 
+/** The server answered and there's no household document yet. */
+export class HouseholdMissing extends Error {
+  constructor() {
+    super("No household yet");
+  }
+}
+
 export type Loadable<T> =
   | { status: "loading" }
   | { status: "ready"; value: T }
   | { status: "error"; error: Error };
 
-export function useAuthUser(): Loadable<User | null> {
-  const [state, setState] = useState<Loadable<User | null>>({
+/** Who's signed in (Cloudflare Access), with the household's data opening from the device copy. */
+export function useAuthUser(): Loadable<AppUser | null> {
+  const [state, setState] = useState<Loadable<AppUser | null>>({
     status: "loading",
   });
-  useEffect(
-    () =>
-      onAuthStateChanged(
-        auth,
-        (user) => setState({ status: "ready", value: user }),
-        (error) => setState({ status: "error", error }),
-      ),
-    [],
-  );
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const me = await fetchMe();
+      if (me) await engine.start(me);
+      if (!live) return;
+      setState({
+        status: "ready",
+        value: me
+          ? {
+              uid: me.uid,
+              email: me.email,
+              displayName: me.name,
+              photoURL: null,
+            }
+          : null,
+      });
+    })().catch((error: Error) => live && setState({ status: "error", error }));
+    return () => {
+      live = false;
+    };
+  }, []);
   return state;
 }
 
-/** The household id on the user's profile, or null when they haven't joined one yet. */
-export function useHouseholdId(uid: string): Loadable<string | null> {
-  const [state, setState] = useState<Loadable<string | null>>({
-    status: "loading",
-  });
-  useEffect(
-    () =>
-      onSnapshot(
-        doc(db, "users", uid),
-        { includeMetadataChanges: true },
-        (snap) => {
-          // Right after creating or joining, wait until the server has the write. Otherwise the
-          // household listener can reach the server first and be denied.
-          if (snap.metadata.hasPendingWrites) return;
-          const profile = snap.data() as UserProfile | undefined;
-          setState({ status: "ready", value: profile?.householdId ?? null });
-        },
-        (error) => setState({ status: "error", error }),
-      ),
-    [uid],
-  );
-  return state;
+/** The household this server holds. One household per Stocked server, so it's the same for both of you. */
+export function householdId(): string {
+  return engine.me?.householdId ?? "";
 }
 
+/** Null while there's no household yet (it gets created or brought over from Firebase). */
 export function useHousehold(hid: string): Loadable<Household> {
   const [state, setState] = useState<Loadable<Household>>({
     status: "loading",
@@ -97,12 +100,9 @@ export function useHousehold(hid: string): Loadable<Household> {
             shown = true;
             setState({ status: "ready", value: toHousehold(snap) });
           }
-          // A miss from the offline cache isn't final: wait for the server's answer.
+          // A miss from the device copy isn't final: wait for the server's answer.
           else if (!snap.metadata.fromCache)
-            setState({
-              status: "error",
-              error: new Error("Household not found"),
-            });
+            setState({ status: "error", error: new HouseholdMissing() });
         },
         (error) => {
           // A just-created or just-joined household can briefly be unreadable. Retry a few times.

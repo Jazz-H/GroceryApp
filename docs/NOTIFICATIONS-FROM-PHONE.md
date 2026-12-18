@@ -26,7 +26,7 @@ puts the relay online.
 
 Either ask Claude to run it, or open
 <https://github.com/Jazz-H/GroceryApp/actions/workflows/setup-push.yml> → **Run workflow**,
-type `NEW KEYS`, and run it. When it's green, its summary shows the relay URL and public key.
+type `NEW KEYS`, and run it. When it's green, its summary shows the new public key. Since the move to Cloudflare, push runs inside Stocked's own Worker, and every phone has to turn notifications on again after new keys.
 Both are public; they go in `push-config.json` (Claude can commit them), and the next deploy
 builds them into the app.
 

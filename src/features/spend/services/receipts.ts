@@ -7,7 +7,7 @@ import {
   serverTimestamp,
   updateDoc,
   writeBatch,
-} from "firebase/firestore";
+} from "../../../shared/services/db";
 import { db } from "../../../shared/services/firebase";
 import { formatCents } from "../../../shared/models/money";
 import { aliasKey, unitCents, type ReceiptDraft } from "../models/receipts";

@@ -1,17 +1,51 @@
-# Fridgeboard push relay. Free Cloudflare Workers plan.
-# Deploy:  cd worker && npx wrangler@4 deploy
-# Secret:  npx wrangler@4 secret put VAPID_PRIVATE_KEY
+# Stocked on Cloudflare (docs/adr/0001-cloudflare-stack.md): this Worker serves the built app (../dist) and its
+# /api, with D1 for the data and the household's Durable Object (Hub) for live updates. Free Workers plan.
+# One-time setup: docs/CLOUDFLARE-SETUP.md.  Deploy:  npm run build && cd worker && npx wrangler@4 deploy
+# The Worker keeps the push relay's old name so its VAPID private key (a secret on it) carries over and phones
+# that already get notifications keep getting them. The name only shows in the dashboard.
 name = "fridgeboard-push"
-main = "src/index.ts"
+main = "src/main.ts"
 compatibility_date = "2026-10-01"
-# Keep variables set in the Cloudflare dashboard. Without this, every deploy would replace them
-# with what's below and wipe the VAPID public key and subject.
+# Variables and secrets set in the dashboard stay; a deploy doesn't wipe them.
 keep_vars = true
 
+routes = [{ pattern = "stocked.thehand.app", custom_domain = true }]
+# The old relay address stays on while the Firebase app is still in use (src/legacy.ts).
+workers_dev = true
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# The old relay address is answered by the Worker for every path (src/legacy.ts).
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stocked"
+# Fill in after creating it (SETUP step 2). The id names the database; it isn't a secret.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# SQLite-backed Durable Objects are the ones the free plan allows.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Set in the dashboard (Settings › Variables and secrets), never here, so the addresses stay out of git:
+#   HOUSEHOLD          the household id from Firebase (Settings › Household in the old app shows it)
+#   PEOPLE             "jazz@...:<uid>,mads@...:<uid>" with each person's Firebase uid
+#   ACCESS_TEAM        https://<team>.cloudflareaccess.com
+#   ACCESS_AUD         the Stocked Access application's audience tag
+#   VAPID_PUBLIC_KEY   the same push keys as before, so phones stay subscribed
+#   VAPID_PRIVATE_KEY  (secret)
+#   VAPID_SUBJECT      mailto: or https: address
+
+# Only for the old relay (src/legacy.ts) while the Firebase app is still in use. Public values.
 [vars]
 FIREBASE_PROJECT_ID = "fridgeboard-642b9"
 ALLOWED_ORIGINS = "https://fridgeboard-642b9.web.app,https://fridgeboard-642b9.firebaseapp.com"
-# VAPID_PUBLIC_KEY and VAPID_SUBJECT are NOT set here on purpose: set them in the dashboard
-# (Workers → fridgeboard-push → Settings → Variables), or let GitHub pass them on deploy from
-# the repo variables VITE_VAPID_PUBLIC_KEY and VAPID_SUBJECT. If VAPID_SUBJECT is missing the
-# relay uses the app's URL, which push services accept.

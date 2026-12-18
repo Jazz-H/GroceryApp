@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { User } from "firebase/auth";
+import type { AppUser as User } from "./shared/models/types";
 import {
   useActiveTrips,
   useActivity,
